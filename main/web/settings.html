@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chillog settings</title>
+<script>try{var t=localStorage.getItem("chillog-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
+<link rel="stylesheet" href="/web/app.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <a class="brand" href="/">Chillog</a>
+    <nav class="nav" id="siteNav" aria-label="Sections">
+      <a href="/">Recordings</a>
+      <a href="/web/wifi.html" aria-current="page">Settings</a>
+    </nav>
+    <button class="btn btn-outline theme-toggle" id="themeBtn" type="button">Light mode</button>
+    <button class="btn btn-outline menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="siteNav" aria-label="Menu"><svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 4.5h14M2 9h14M2 13.5h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></button>
+  </header>
+
+  <section class="card" aria-labelledby="devTitle">
+    <h2 id="devTitle">Device</h2>
+    <dl class="status">
+      <dt>Setup network</dt><dd>Chillog (192.168.4.1)</dd>
+      <dt>Station status</dt><dd><span class="badge badge-mute" id="staBadge">Unknown</span></dd>
+      <dt>Network</dt><dd id="staName">–</dd>
+      <dt>IP address</dt><dd id="staIp">–</dd>
+      <dt>Web address</dt><dd id="mdnsAddr">chillog.local</dd>
+    </dl>
+    <div class="row">
+      <button class="btn btn-outline" id="disconnectBtn" type="button" hidden>Disconnect</button>
+      <button class="btn btn-danger" id="forgetBtn" type="button" hidden>Forget network</button>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="storageTitle">
+    <h2 id="storageTitle">Storage</h2>
+    <dl class="status">
+      <dt>SD status</dt><dd id="sdState">–</dd>
+      <dt>Filesystem</dt><dd id="sdFs">–</dd>
+      <dt>SD capacity</dt><dd id="sdCap">–</dd>
+      <dt>Destination</dt><dd id="sdDest">–</dd>
+    </dl>
+    <p class="muted">SD preferred when usable; otherwise internal storage.
+      Insert the card before power-on. Refresh updates values only;
+      it never remounts or formats.</p>
+    <div class="row" style="margin-top:10px">
+      <button class="btn btn-outline" id="storageRefreshBtn" type="button">Refresh</button>
+      <button class="btn btn-danger" id="formatBtn" type="button">Format SD card</button>
+    </div>
+    <div class="notice warn" id="formatBox" hidden>
+      <p><strong>Formatting erases all files on this SD volume, including files outside the Chillog folder.</strong></p>
+      <p class="muted" id="formatState"></p>
+      <div class="row" style="margin-top:10px">
+        <button class="btn btn-danger" id="formatConfirmBtn" type="button">Format</button>
+        <button class="btn btn-outline" id="formatCancelBtn" type="button">Cancel</button>
+      </div>
+    </div>
+    <p class="muted" id="storageResult" role="status" aria-live="polite" style="margin-top:10px"></p>
+  </section>
+
+  <section class="card" aria-labelledby="unitTitle">
+    <h2 id="unitTitle">Display units</h2>
+    <p class="muted">Applies to this website and the device screen.
+      Recordings always stay in Celsius; views convert for display.</p>
+    <div class="row" role="radiogroup" aria-label="Temperature display unit" style="margin-top:10px">
+      <button class="btn btn-outline" id="unitCBtn" type="button" aria-pressed="true">°C</button>
+      <button class="btn btn-outline" id="unitFBtn" type="button" aria-pressed="false">°F</button>
+    </div>
+    <p class="muted" id="unitResult" role="status" aria-live="polite" style="margin-top:10px"></p>
+  </section>
+
+  <section class="card" aria-labelledby="wifiTitle">
+    <h2 id="wifiTitle">Connect to Wi-Fi</h2>
+    <button class="btn btn-outline" id="scanBtn" type="button">Scan for networks</button>
+    <div class="networks" id="scanResults" hidden></div>
+    <label class="field" for="ssid">Network name (SSID)</label>
+    <input type="text" id="ssid" autocomplete="off">
+    <label class="field" for="password">Password</label>
+    <input type="password" id="password" autocomplete="off">
+    <div class="row" style="margin-top:10px">
+      <button class="btn btn-primary" id="connectBtn" type="button">Connect</button>
+    </div>
+    <div class="notice warn" id="wifiError" hidden></div>
+  </section>
+
+  <section class="card" aria-labelledby="clockTitle">
+    <h2 id="clockTitle">Device time</h2>
+    <p class="muted">Use this phone or computer clock. Check that its date and
+      time are correct first. New recordings will use this clock.</p>
+    <div class="row" style="margin-top:10px">
+      <button class="btn btn-primary" id="clockBtn" type="button">Use this device's time</button>
+    </div>
+    <p class="muted" id="clockResult" role="status" aria-live="polite" style="margin-top:10px"></p>
+  </section>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="/web/app.js"></script>
+<script>
+(function () {
+  'use strict';
+  Chillog.applyTheme(Chillog.currentTheme());
+  syncThemeBtn();
+  Chillog.initMenu(document.getElementById('menuBtn'),
+                   document.getElementById('siteNav'));
+  document.getElementById('themeBtn').addEventListener('click', function () {
+    Chillog.toggleTheme();
+    syncThemeBtn();
+  });
+  function syncThemeBtn() {
+    document.getElementById('themeBtn').textContent =
+      Chillog.currentTheme() === 'light' ? 'Dark mode' : 'Light mode';
+  }
+
+  var scanning = false;
+
+  function showWifiError(msg) {
+    var box = document.getElementById('wifiError');
+    box.textContent = msg;
+    box.hidden = false;
+  }
+
+  async function updateStatus() {
+    try {
+      var res = await fetch('/api/wifi/status');
+      if (!res.ok)
+        return;
+      var data = await res.json();
+      Chillog.wifiBadge(document.getElementById('staBadge'), data.sta_status);
+      document.getElementById('staName').textContent = data.sta_ssid || '–';
+      document.getElementById('staIp').textContent = data.sta_ip || '–';
+      document.getElementById('forgetBtn').hidden = !data.sta_configured;
+      document.getElementById('disconnectBtn').hidden =
+        data.sta_status !== 'connected' && data.sta_status !== 'connecting';
+    } catch (e) { /* offline AP: keep last state */ }
+  }
+
+  /* Display-unit toggle: read the device truth on load, write it back on
+   * explicit clicks only. The Recordings page re-reads /api/unit with every
+   * selection, so it picks the new unit up without refetching samples. */
+  function unitButtons() {
+    return {
+      celsius: document.getElementById('unitCBtn'),
+      fahrenheit: document.getElementById('unitFBtn')
+    };
+  }
+  async function refreshUnit() {
+    var btns = unitButtons();
+    try {
+      var res = await fetch('/api/unit');
+      if (!res.ok)
+        return;
+      var data = await res.json();
+      var isCelsius = data && data.temp_unit_celsius === false ? false : true;
+      Chillog.setUnitPressed(btns, isCelsius);
+    } catch (e) { /* offline AP: keep the default pressed state */ }
+  }
+  document.getElementById('unitCBtn').addEventListener('click', function () {
+    return Chillog.setDeviceUnit(true, unitButtons(),
+                                 document.getElementById('unitResult'));
+  });
+  document.getElementById('unitFBtn').addEventListener('click', function () {
+    return Chillog.setDeviceUnit(false, unitButtons(),
+                                 document.getElementById('unitResult'));
+  });
+
+  async function startScan() {
+    if (scanning)
+      return;
+    scanning = true;
+    var btn = document.getElementById('scanBtn');
+    btn.disabled = true;
+    btn.textContent = 'Scanning…';
+    var list = document.getElementById('scanResults');
+    list.textContent = '';
+    list.hidden = false;
+    var wait = document.createElement('div');
+    wait.className = 'muted';
+    wait.style.padding = '10px';
+    wait.textContent = 'Searching…';
+    list.appendChild(wait);
+    try {
+      await fetch('/api/wifi/scan?start=1');
+      for (var i = 0; i < 5; i++) {
+        await new Promise(function (r) { setTimeout(r, 2000); });
+        var res = await fetch('/api/wifi/scan');
+        var networks = await res.json();
+        if (Array.isArray(networks) && networks.length > 0) {
+          renderNetworks(networks);
+          break;
+        }
+      }
+    } catch (e) {
+      showWifiError('Scan failed. Check the Chillog connection and try again.');
+    } finally {
+      scanning = false;
+      btn.disabled = false;
+      btn.textContent = 'Scan for networks';
+    }
+  }
+
+  function renderNetworks(networks) {
+    var list = document.getElementById('scanResults');
+    list.textContent = '';
+    networks.forEach(function (n) {
+      var item = document.createElement('button');
+      item.type = 'button';
+      var name = document.createElement('span');
+      name.textContent = n.ssid || '(hidden network)';
+      var rssi = document.createElement('span');
+      rssi.className = 'muted';
+      rssi.textContent = (n.rssi || 0) + ' dBm';
+      item.appendChild(name);
+      item.appendChild(rssi);
+      item.addEventListener('click', function () {
+        document.getElementById('ssid').value = n.ssid || '';
+        document.getElementById('password').focus();
+      });
+      list.appendChild(item);
+    });
+  }
+
+  async function connect() {
+    var ssid = document.getElementById('ssid').value;
+    var password = document.getElementById('password').value;
+    if (!ssid) {
+      showWifiError('Select a network first.');
+      return;
+    }
+    var btn = document.getElementById('connectBtn');
+    btn.disabled = true;
+    btn.textContent = 'Connecting…';
+    document.getElementById('wifiError').hidden = true;
+    try {
+      var data = await Chillog.requestJSON('/api/wifi/connect', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ssid: ssid, password: password })
+      });
+      if (data.pending) {
+        // The server acknowledges promptly so AP pages keep responding.
+        // Wait for actual IP acquisition before showing Connected.
+        data = { success: false, error: 'timeout' };
+        for (var attempt = 0; attempt < 15; attempt++) {
+          await new Promise(function (resolve) { setTimeout(resolve, 1000); });
+          var status = await Chillog.requestJSON('/api/wifi/status', { cache: 'no-store' }, 4000);
+          if (status.sta_connected) { data = { success: true }; break; }
+          if (status.sta_status === 'failed' || status.sta_status === 'off') {
+            data = { success: false, error: status.sta_status }; break;
+          }
+        }
+      }
+      if (data.success) {
+        Chillog.toast('Connected.');
+      } else {
+        showWifiError('Connection failed: ' + (data.error || 'unknown error'));
+      }
+    } catch (e) {
+      showWifiError('Request timed out. Check the status in a moment.');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Connect';
+      updateStatus();
+    }
+  }
+
+  async function forget() {
+    try {
+      await fetch('/api/wifi/forget', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      });
+      updateStatus();
+    } catch (e) {
+      showWifiError('Action failed. Check the Chillog connection.');
+    }
+  }
+
+  document.getElementById('scanBtn').addEventListener('click', startScan);
+  document.getElementById('disconnectBtn').addEventListener('click', async function () {
+    var button = document.getElementById('disconnectBtn');
+    button.disabled = true;
+    try {
+      var res = await fetch('/api/wifi/disconnect', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      });
+      var data = await res.json();
+      if (!res.ok || !data.success) throw new Error('disconnect failed');
+      Chillog.toast('Disconnected from home Wi-Fi. Chillog access point stays on.');
+      await updateStatus();
+    } catch (e) {
+      showWifiError('Could not disconnect. Check the Chillog connection.');
+    } finally {
+      button.disabled = false;
+    }
+  });
+  document.getElementById('connectBtn').addEventListener('click', connect);
+  document.getElementById('clockBtn').addEventListener('click', function () {
+    return Chillog.setDeviceTime(document.getElementById('clockBtn'),
+                                 document.getElementById('clockResult'));
+  });
+  document.getElementById('forgetBtn').addEventListener('click', function () {
+    if (window.confirm('Forget this network and disconnect?'))
+      forget();
+  });
+  function fmtBytes(n) {
+    if (n == null || n < 0) return '–';
+    if (n >= 1073741824) return (n / 1073741824).toFixed(1) + ' GiB';
+    if (n >= 1048576) return (n / 1048576).toFixed(1) + ' MiB';
+    if (n >= 1024) return (n / 1024).toFixed(1) + ' KiB';
+    return n + ' B';
+  }
+  async function refreshStorage() {
+    var res = document.getElementById('storageResult');
+    try {
+      var r = await fetch('/api/storage', { cache: 'no-store' });
+      if (!r.ok) throw new Error('status ' + r.status);
+      var s = await r.json();
+      document.getElementById('sdState').textContent = s.sd_state || '–';
+      document.getElementById('sdFs').textContent = s.fs || '–';
+      if (s.sd_valid) {
+        var pct = (s.sd_pct >= 0) ? s.sd_pct + '% - ' : '';
+        document.getElementById('sdCap').textContent =
+          pct + fmtBytes(s.sd_used) + ' used of ' + fmtBytes(s.sd_total) +
+          ' (' + fmtBytes(s.sd_free) + ' free)';
+      } else {
+        document.getElementById('sdCap').textContent = '–';
+      }
+      document.getElementById('sdDest').textContent =
+        s.dest === 'sd' ? 'SD preferred (when usable)' :
+        s.dest === 'internal' ? 'Internal storage' :
+        s.dest === 'none' ? 'No writable store' : '–';
+      if (res) res.textContent = '';
+    } catch (e) {
+      if (res) res.textContent = 'Storage status unavailable. Try Refresh.';
+    }
+  }
+  var formatToken = 0, formatGen = 0;
+  async function pollFormat() {
+    try {
+      var r = await fetch('/api/format', { cache: 'no-store' });
+      if (!r.ok) return;
+      var s = await r.json();
+      var st = document.getElementById('formatState');
+      if (st) st.textContent = 'State: ' + (s.state || '?') + (s.status ? ' - ' + s.status : '');
+      if (s.state === 'done' || s.state === 'error') refreshStorage();
+    } catch (e) { /* offline: keep last state */ }
+  }
+  document.getElementById('formatBtn').addEventListener('click', async function () {
+    var box = document.getElementById('formatBox');
+    try {
+      var r = await fetch('/api/format/request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      });
+      var s = await r.json();
+      if (!r.ok || !s.ok) throw new Error(s.error || 'refused');
+      formatToken = s.token; formatGen = s.generation;
+      box.hidden = false;
+    } catch (e) {
+      document.getElementById('storageResult').textContent =
+        'Format refused (recording active, busy or no card).';
+    }
+  });
+  document.getElementById('formatCancelBtn').addEventListener('click', async function () {
+    try {
+      await fetch('/api/format/cancel', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      });
+    } catch (e) {}
+    document.getElementById('formatBox').hidden = true;
+  });
+  document.getElementById('formatConfirmBtn').addEventListener('click', async function () {
+    try {
+      var r = await fetch('/api/format/confirm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: formatToken, generation: formatGen })
+      });
+      var s = await r.json();
+      if (!r.ok || !s.ok) throw new Error(s.error || 'refused');
+      document.getElementById('formatBox').hidden = true;
+      document.getElementById('storageResult').textContent = 'Formatting...';
+    } catch (e) {
+      document.getElementById('storageResult').textContent =
+        'Format refused (stale confirmation, recording or busy).';
+    }
+    pollFormat();
+  });
+  document.getElementById('storageRefreshBtn').addEventListener('click', refreshStorage);
+  setInterval(updateStatus, 5000);
+  setInterval(refreshStorage, 10000);
+  setInterval(pollFormat, 3000);
+  updateStatus();
+  refreshUnit();
+  refreshStorage();
+})();
+</script>
+</body>
+</html>

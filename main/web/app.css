@@ -1,0 +1,212 @@
+/* Chillog Precision website shell. Palette.json v1.0 tokens, mirrored from
+ * main/theme_manager.c (Dark first, then Light). No device NVS is touched:
+ * the browser choice persists in localStorage only. */
+:root {
+  color-scheme: light dark;
+  --bg: #101820;
+  --panel: #16232e;
+  --rail: #0c131b;
+  --text: #edf5fa;
+  --muted: #a4b7c5;
+  --line: #293b49;
+  --accent: #82e4c4;
+  --accent-text: #102c26;
+  --temp: #ff9d83;
+  --humid: #6cc9f1;
+  --warn: #edbf75;
+  --danger: #ef4444;
+  --control: #1d2d3a;
+  --radius: 12px;
+}
+:root[data-theme="light"] {
+  --bg: #edf2f4;
+  --panel: #ffffff;
+  --rail: #e1e9ed;
+  --text: #132c3a;
+  --muted: #536b7a;
+  --line: #cbd8df;
+  --accent: #087b68;
+  --accent-text: #ffffff;
+  --temp: #ba4d39;
+  --humid: #007d9f;
+  --warn: #976405;
+  --danger: #c0362c;
+  --control: #e8eff3;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+  padding: 12px;
+}
+.wrap { max-width: 900px; margin: 0 auto; }
+.topbar {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 10px 14px; margin-bottom: 14px;
+}
+.brand { font-size: 1.25rem; font-weight: 700; color: var(--text);
+  text-decoration: none; margin-right: auto; }
+.nav { display: flex; gap: 8px; flex-wrap: wrap; }
+.nav a {
+  color: var(--muted); text-decoration: none; font-weight: 600;
+  padding: 10px 14px; border-radius: 8px; min-height: 44px;
+  display: inline-flex; align-items: center;
+}
+.nav a[aria-current="page"] { color: var(--accent-text); background: var(--accent); }
+.nav a:not([aria-current="page"]):hover { color: var(--text); }
+.card {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 16px; margin-bottom: 14px;
+}
+.card h2 { font-size: 1.05rem; margin-bottom: 10px; }
+.muted { color: var(--muted); }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.row > * { flex: 1 1 auto; }
+/* WF28 live row: the badge and Resume keep fixed widths and the status
+ * truncates on one line, so per-second sample counts and pause/resume
+ * never reflow the download controls or the chart below. The row reserves
+ * one 44 px touch-target height: showing the Resume button changes which
+ * controls occupy the row, never its height. The row never wraps even on
+ * narrow phones (the status truncates instead), so pause/resume cannot
+ * add a second line. */
+#liveRow { min-height: 44px; flex-wrap: nowrap; }
+#liveBadge { flex: 0 0 auto; }
+#liveStatus {
+  flex: 1 1 auto; min-width: 0; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap;
+}
+#resumeBtn { flex: 0 0 auto; }
+/* WF28 scope slot: one reserved line whether or not a live window is
+ * shown, so switching between LIVE and history never moves the card
+ * content below it. min-height matches the 1.5 body line box exactly
+ * (measured 24 px with text vs 20 px at 1.25em without); the text never
+ * wraps (ellipsis, like the status line) so narrow phones keep the same
+ * single reserved line. */
+#liveScope { min-height: 1.5em; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; }
+button, .btn {
+  min-height: 44px; padding: 10px 18px; border-radius: 8px;
+  font-weight: 600; font-size: 0.95rem; cursor: pointer;
+  border: 1px solid transparent; text-decoration: none;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+.btn-primary { background: var(--accent); color: var(--accent-text); }
+.btn-outline { background: transparent; border-color: var(--line); color: var(--text); }
+.btn-danger { background: var(--danger); color: #fff; }
+button:disabled, .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+button:active, .btn:active { transform: scale(0.98); }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+select, input {
+  min-height: 44px; padding: 10px; font-size: 1rem;
+  background: var(--control); color: var(--text);
+  border: 1px solid var(--line); border-radius: 8px; width: 100%;
+}
+label.field { display: block; font-size: 0.875rem; color: var(--muted); margin: 10px 0 4px; }
+.period {
+  font-variant-numeric: tabular-nums; background: var(--control);
+  border: 1px solid var(--line); border-radius: 8px;
+  padding: 8px 12px; margin: 10px 0; font-size: 0.95rem;
+}
+.period .cap { color: var(--muted); display: inline-block; min-width: 3.2em; }
+/* Collapsed-by-default recording summary: native details/summary keeps the
+ * section out of the way until opened; keyboard and themes come free. */
+details.summary { margin: 10px 0 0; }
+details.summary > summary {
+  cursor: pointer; font-weight: 600; min-height: 44px;
+  display: inline-flex; align-items: center;
+}
+details.summary > p { margin-top: 4px; }
+.chart-box { position: relative; height: 360px; max-height: 62vh; }
+.chart-box canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; }
+/* WF15b chart toolbar: normal-flow row above the canvas inside the chart
+ * card (never an overlay). Right-aligned compact group with reserved height
+ * (44 px buttons + 8 px gap below), so legend, plot, axes and tooltips are
+ * never covered at 320/390/430 px or desktop, either theme. Small 20 px
+ * artwork on 44 px hit targets; native buttons keep keyboard focus/tooltips
+ * free (:focus-visible above). Reset uses a circular arrow. */
+.zoombar {
+  position: static; display: flex; justify-content: flex-end; gap: 6px;
+  margin: 0 0 8px; min-height: 44px;
+}
+.zoombar .zoom-btn {
+  width: 44px; height: 44px; min-height: 44px; flex: 0 0 auto;
+  padding: 0; background: var(--panel);
+}
+.zoombar .zoom-btn svg { width: 20px; height: 20px; flex: 0 0 auto; }
+.zoombar .zoom-btn:disabled { opacity: 0.4; }
+@media (max-width: 600px) { .chart-box { height: 300px; } body { padding: 8px; } }
+.status { display: grid; grid-template-columns: 130px 1fr; gap: 6px 10px; margin: 8px 0; }
+.status dt { color: var(--muted); font-size: 0.875rem; }
+.status dd { font-weight: 500; overflow-wrap: anywhere; }
+.badge {
+  display: inline-block; padding: 4px 12px; border-radius: 100px;
+  font-size: 0.75rem; font-weight: 700; text-transform: uppercase;
+}
+.badge-ok { background: var(--accent); color: var(--accent-text); }
+.badge-warn { background: var(--warn); color: var(--accent-text); }
+.badge-bad { background: var(--danger); color: #fff; }
+.badge-mute { background: var(--control); color: var(--muted); }
+.networks { margin-top: 10px; border: 1px solid var(--line); border-radius: 8px;
+  max-height: 220px; overflow-y: auto; }
+.networks button {
+  width: 100%; background: transparent; border: none; border-bottom: 1px solid var(--line);
+  border-radius: 0; color: var(--text); justify-content: space-between; font-weight: 500;
+}
+.networks button:last-child { border-bottom: none; }
+.networks button:hover { background: var(--control); }
+.toast {
+  position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+  background: var(--panel); border: 1px solid var(--accent); color: var(--text);
+  padding: 12px 22px; border-radius: 100px; font-size: 0.9rem;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.35); z-index: 1000; display: none;
+  max-width: 90vw;
+}
+.notice {
+  border: 1px solid var(--line); border-radius: 8px; padding: 12px;
+  background: var(--control); color: var(--muted); margin: 10px 0;
+}
+.notice.warn { border-color: var(--warn); color: var(--text); }
+.spinner {
+  width: 20px; height: 20px; border: 3px solid var(--line);
+  border-top-color: var(--text); border-radius: 50%;
+  animation: spin 1s linear infinite; display: inline-block; vertical-align: -4px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.theme-toggle { flex: 0 0 auto; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* Compact mobile header: Chillog + theme control + hamburger stay on one
+ * row; the section links collapse into the toggled panel. Desktop keeps
+ * the inline nav exactly as before (the button is hidden above 640 px). */
+.menu-btn { display: none; }
+/* Inline SVG hamburger: three vertical-stacked strokes via currentColor. */
+.menu-btn svg {
+  width: 18px; height: 18px; flex: 0 0 auto;
+}
+/* Stacked action buttons: share a row when they fit, stack cleanly when
+ * they cannot (narrow phones). */
+.row.actions .btn { flex: 1 1 180px; }
+@media (max-width: 640px) {
+  .topbar { gap: 8px; padding: 8px 10px; margin-bottom: 10px; }
+  .brand { font-size: 1.1rem; }
+  .theme-toggle { margin-left: auto; }
+  .menu-btn { display: inline-flex; }
+  .nav { display: none; width: 100%; order: 4; flex-direction: column;
+    align-items: stretch; gap: 4px; }
+  .topbar .nav.menu-open { display: flex; }
+  .nav a { width: 100%; }
+  .card { padding: 12px; margin-bottom: 10px; }
+  .card h2 { margin-bottom: 8px; }
+  .row.actions .btn { flex: 1 1 100%; }
+}
+
+/* Hidden wins everywhere: author display rules (buttons, badges, nav,
+ * menus) outrank the UA [hidden] rule, which would otherwise leave
+ * hidden controls visible and keyboard-focusable (verified: Resume stayed
+ * painted with hidden=true). Placed last so it also beats the media
+ * queries above. */
+[hidden] { display: none !important; }

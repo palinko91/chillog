@@ -1,0 +1,4 @@
+interface:
+  display_name: "LVGL Integration"
+  short_description: "Verify display touch timing and memory contracts"
+  default_prompt: "Use $lvgl-integration to handle this Chillog task."

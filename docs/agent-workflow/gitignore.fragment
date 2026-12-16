@@ -1,0 +1,4 @@
+# Merge into the existing .gitignore if appropriate; do not overwrite it.
+build/chillog-agent/
+.agent-workflow-private/
+__pycache__/

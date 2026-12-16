@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chillog recordings</title>
+<script>try{var t=localStorage.getItem("chillog-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
+<link rel="stylesheet" href="/web/app.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <a class="brand" href="/">Chillog</a>
+    <nav class="nav" id="siteNav" aria-label="Sections">
+      <a href="/" aria-current="page">Recordings</a>
+      <a href="/web/wifi.html">Settings</a>
+    </nav>
+    <button class="btn btn-outline theme-toggle" id="themeBtn" type="button">Light mode</button>
+    <button class="btn btn-outline menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="siteNav" aria-label="Menu"><svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 4.5h14M2 9h14M2 13.5h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></button>
+  </header>
+
+  <section class="card" aria-labelledby="logsTitle">
+    <h2 id="logsTitle">Log sessions</h2>
+    <label class="field" for="logSelect">Recording</label>
+    <select id="logSelect" disabled>
+      <option value="">Loading…</option>
+    </select>
+    <div class="period" id="period" hidden>
+      <div><span class="cap" id="startCap">Start</span> <span id="startVal">–</span></div>
+      <div><span class="cap" id="endCap">End</span> <span id="endVal">–</span></div>
+    </div>
+    <div class="row" id="liveRow">
+      <span class="badge" id="liveBadge">LIVE</span>
+      <span class="muted" id="liveStatus">Checking for a live recording…</span>
+      <button class="btn btn-outline" id="resumeBtn" type="button" hidden>Resume live</button>
+    </div>
+    <div class="row">
+      <span class="muted" id="batteryStatus">Battery n/a</span>
+    </div>
+    <p class="muted" id="liveScope" style="margin-top:8px"></p>
+    <div class="notice" id="emptyState" hidden>No recordings yet.</div>
+    <div class="notice warn" id="errorState" hidden></div>
+    <div class="row actions" style="margin-top:10px">
+      <button class="btn btn-outline" id="csvBtn" type="button" disabled>Download CSV</button>
+      <button class="btn btn-outline" id="imgBtn" type="button" disabled>Export image</button>
+    </div>
+    <p class="muted" id="alertLine" style="margin-top:8px" hidden></p>
+    <p class="muted" id="limitLine" style="margin-top:8px" hidden></p>
+    <details class="summary" id="summaryBox" hidden>
+      <summary>Recording summary</summary>
+      <p class="muted" id="summaryTemp"></p>
+      <p class="muted" id="summaryHumid"></p>
+      <p class="muted" id="summaryDur"></p>
+    </details>
+  </section>
+
+  <section class="card" aria-label="Chart">
+    <div class="zoombar" role="toolbar" aria-label="Chart zoom">
+      <button class="btn btn-outline zoom-btn" id="zoomInBtn" type="button" disabled
+        aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 8.5v5M8.5 11h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M16.3 16.3 21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      <button class="btn btn-outline zoom-btn" id="zoomOutBtn" type="button" disabled
+        aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.5 11h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M16.3 16.3 21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      <button class="btn btn-outline zoom-btn" id="resetZoomBtn" type="button" disabled
+        aria-label="Reset view" title="Show full recording"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 3.5V8h-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+    <div class="chart-box">
+      <canvas id="chart"></canvas>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="/web/chart.js"></script>
+<script src="/web/app.js"></script>
+<script>
+(function () {
+  'use strict';
+  var chart = null, selectedFile = null, selectedData = null, selectedUnitC = true;
+  /* Explore window over the full recording (inclusive indices into the
+   * parsed arrays). Slicing preserves timestamp order and NaN gaps;
+   * nothing is resampled. Reset on every new recording. */
+  var chartView = null;
+
+  Chillog.applyTheme(Chillog.currentTheme());
+  syncThemeBtn();
+  Chillog.initMenu(document.getElementById('menuBtn'),
+                   document.getElementById('siteNav'));
+  document.getElementById('themeBtn').addEventListener('click', function () {
+    Chillog.toggleTheme();
+    syncThemeBtn();
+    var shown = displayData();
+    if (shown)
+      renderChart(shown, selectedUnitC);
+  });
+  function syncThemeBtn() {
+    document.getElementById('themeBtn').textContent =
+      Chillog.currentTheme() === 'light' ? 'Dark mode' : 'Light mode';
+  }
+
+  function setLoading(loading) {
+    document.getElementById('logSelect').disabled = loading;
+  }
+
+  function showError(msg) {
+    var box = document.getElementById('errorState');
+    box.textContent = msg;
+    box.hidden = false;
+  }
+
+  async function refreshList(preferFile) {
+    /* Ownership: the selection read below happens after the fetch, so a
+     * user navigation during the load wins over handover/boot intent. A
+     * superseded refresh rebuilds the options around the current value
+     * but never loads — the newer navigation owns its own load. */
+    var e = live.epoch;
+    setLoading(true);
+    try {
+      var res = await fetch('/api/list');
+      if (!res.ok)
+        throw new Error('list ' + res.status);
+      var files = await res.json();
+      var sel = document.getElementById('logSelect');
+      // Stop handover names the finalized file explicitly; any other
+      // refresh keeps the exact history selection (never files[0], never
+      // LIVE — the poll loop re-offers LIVE, never a catalog rescan).
+      // A live view survives the rebuild untouched. curNow is read after
+      // the fetch, so a user navigation during the load wins over
+      // handover/boot intent; a superseded refresh only rebuilds options
+      // around the current value and never loads.
+      var curNow = sel.value;
+      var keep = (typeof preferFile === 'string' && preferFile) ? preferFile
+        : (curNow && curNow !== LIVE_VALUE) ? curNow : null;
+      var keepLive = live.mode && !preferFile;
+      var changed = (e !== live.epoch);
+      sel.textContent = '';
+      if (!Array.isArray(files) || files.length === 0) {
+        var opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = 'No recordings yet';
+        sel.add(opt);
+        document.getElementById('emptyState').hidden = false;
+        return;
+      }
+      document.getElementById('emptyState').hidden = true;
+      files.forEach(function (file) {
+        var o = document.createElement('option');
+        o.value = file;
+        o.textContent = Chillog.displayName(file);
+        sel.add(o);
+      });
+      if (keepLive) {
+        updateLiveOption(true);
+        sel.value = LIVE_VALUE;
+      } else if (changed) {
+        // Superseded mid-load: the newer navigation owns the view and its
+        // own load — only make sure its selection still exists.
+        if (live.mode) {
+          updateLiveOption(true);
+          sel.value = LIVE_VALUE;
+        } else {
+          sel.value = (curNow && files.indexOf(curNow) !== -1) ? curNow : files[0];
+        }
+      } else if (keep && files.indexOf(keep) !== -1) {
+        sel.value = keep;
+      } else {
+        sel.value = files[0];
+      }
+      if (changed)
+        return; // newer navigation owns its load
+      if (keepLive)
+        renderLive();
+      else
+        await loadSelected();
+    } catch (err) {
+      if (e === live.epoch)
+        showError('Could not load the recording list. Check the Chillog connection.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function fetchUnit() {
+    /* Display unit follows the device setting; the recorded Celsius
+     * values and CSV bytes are never altered. Unknown unit keeps the
+     * device default (Celsius) and never blocks the recording. The value
+     * is returned, never published: a stale caller must not overwrite the
+     * current unit after the view moved on. */
+    var unitC = true;
+    try {
+      var ures = await fetch('/api/unit');
+      if (ures.ok) {
+        var ujson = await ures.json();
+        if (ujson && typeof ujson.temp_unit_celsius === 'boolean')
+          unitC = ujson.temp_unit_celsius;
+      }
+    } catch (e) { /* keep Celsius default */ }
+    return unitC;
+  }
+
+  async function loadSelected() {
+    /* Ownership: capture the view epoch first; every late response is
+     * dropped before it can overwrite the current chart, period, summary,
+     * unit, selection or controls — including its error toast. */
+    var e = live.epoch;
+    var file = document.getElementById('logSelect').value;
+    if (!file)
+      return;
+    try {
+      var res = await fetch(Chillog.downloadURI(file));
+      if (!res.ok)
+        throw new Error('fetch ' + res.status);
+      var text = await res.text();
+      var data = Chillog.parseCSV(text);
+      var unitC = await fetchUnit();
+      if (e !== live.epoch)
+        return; // stale: history→LIVE/A→B moved on; drop everything
+      document.getElementById('errorState').hidden = true;
+      selectedFile = file;
+      selectedData = data;
+      selectedUnitC = unitC;
+      chartView = null;
+      renderPeriod(file, data, selectedUnitC);
+      renderChart(data, selectedUnitC);
+      renderSummary(data, selectedUnitC);
+      document.getElementById('csvBtn').disabled = false;
+      document.getElementById('imgBtn').disabled = chart === null;
+    } catch (err) {
+      if (e === live.epoch)
+        Chillog.toast('Error loading the recording');
+    }
+  }
+
+  function renderPeriod(file, data, unitC, active) {
+    var period = Chillog.formatPeriod({
+      active: !!active,
+      metaStart: data.start,
+      metaEnd: data.end,
+      first: data.times.length ? data.times[0] : null,
+      last: data.times.length ? data.times[data.times.length - 1] : null,
+      hasRows: data.times.length > 0,
+      fileId: file
+    });
+    document.getElementById('startCap').textContent = period.startLabel;
+    document.getElementById('startVal').textContent = period.start;
+    document.getElementById('endCap').textContent = period.endLabel;
+    document.getElementById('endVal').textContent = period.end;
+    document.getElementById('period').hidden = false;
+    var tN = 0, hN = 0, i;
+    for (i = 0; i < data.tAlerts.length; i++) {
+      if (data.tAlerts[i])
+        tN++;
+      if (data.hAlerts[i])
+        hN++;
+    }
+    var line = document.getElementById('alertLine');
+    if (tN || hN) {
+      line.textContent = tN + ' temperature alert' + (tN === 1 ? '' : 's') +
+        ', ' + hN + ' humidity alert' + (hN === 1 ? '' : 's') + ' marked on the chart.';
+      line.hidden = false;
+    } else {
+      line.hidden = true;
+    }
+    /* Optional summary of the recording's own limits, formatted for
+     * display (at most two decimals, no trailing zeros). Only channels
+     * with a valid recorded pair appear; with neither pair the summary
+     * stays hidden. Never the device's current settings. Note: global
+     * isFinite coerces null to 0, so null pairs are excluded explicitly. */
+    var lim = document.getElementById('limitLine');
+    var th = data.thresholds;
+    var deg = unitC ? '°C' : '°F';
+    var cv = function (c) { return Chillog.dispTemp(c, unitC); };
+    function validPair(lo, hi) {
+      return typeof lo === 'number' && typeof hi === 'number' &&
+        isFinite(lo) && isFinite(hi);
+    }
+    if (!th) {
+      lim.hidden = true;
+    } else {
+      var parts = [];
+      if (validPair(th.tempLower, th.tempUpper))
+        parts.push('Temp ' + Chillog.fmtNum2(cv(th.tempLower)) + '–' +
+          Chillog.fmtNum2(cv(th.tempUpper)) + ' ' + deg);
+      if (validPair(th.humidLower, th.humidUpper))
+        parts.push('Humid ' + Chillog.fmtNum2(th.humidLower) + '–' +
+          Chillog.fmtNum2(th.humidUpper) + ' %');
+      if (!parts.length) {
+        lim.hidden = true;
+      } else {
+        lim.textContent = 'Limits: ' + parts.join(', ') + '.';
+        lim.hidden = false;
+      }
+    }
+  }
+
+  /* Collapsed-by-default recording summary from the already-loaded data:
+   * min/max/average and valid counts per measurement plus the recording
+   * duration. Text only (textContent), raw Celsius and CSV bytes untouched,
+   * chart/data paths unchanged. Each new recording starts collapsed; live
+   * delta updates keep the user's open/closed choice (keepOpen). */
+  function renderSummary(data, unitC, keepOpen) {
+    var box = document.getElementById('summaryBox');
+    var lines = Chillog.formatSummary(Chillog.summarizeRecording(data, unitC), unitC);
+    document.getElementById('summaryTemp').textContent = lines.temp;
+    document.getElementById('summaryHumid').textContent = lines.humid;
+    document.getElementById('summaryHumid').hidden = !lines.humid;
+    document.getElementById('summaryDur').textContent = lines.duration;
+    document.getElementById('summaryDur').hidden = !lines.duration;
+    box.hidden = false;
+    if (!keepOpen)
+      box.open = false;
+  }
+
+  /* WF28 browser LIVE follow: ~1 s cursor polls against /api/live while the
+   * page is visible, with one request in flight, bounded backoff and honest
+   * stale/disconnected states. live.data always tracks the newest session
+   * (bounded 500 rows); only the displayed chart/selection switches between
+   * live.data and the history buffer, so browsing history never moves and
+   * returning to LIVE catches up. A generation change replaces the buffer
+   * wholesale — sessions never mix. */
+  var LIVE_VALUE = '__live__';
+  var live = {
+    mode: false, gen: 0, seq: 0, iv: null, inflight: false, epoch: 0,
+    followPaused: false, failCount: 0, backoffUntil: 0, active: false,
+    identity: '', handoverFor: 0, data: null, bootSeen: false,
+    bootResolved: false
+  };
+
+  function liveEmptyData() {
+    return { times: [], temps: [], humids: [], tAlerts: [], hAlerts: [],
+             thresholds: null, start: null, end: null };
+  }
+
+  function displayData() {
+    return (live.mode && live.data) ? live.data : selectedData;
+  }
+
+  function liveLimits(resp) {
+    if (!resp)
+      return null;
+    var th = {};
+    var any = false;
+    if (resp.temp_en === true &&
+        typeof resp.temp_upper === 'number' &&
+        typeof resp.temp_lower === 'number') {
+      th.tempUpper = resp.temp_upper;
+      th.tempLower = resp.temp_lower;
+      any = true;
+    }
+    if (resp.humid_en === true &&
+        typeof resp.humid_upper === 'number' &&
+        typeof resp.humid_lower === 'number') {
+      th.humidUpper = resp.humid_upper;
+      th.humidLower = resp.humid_lower;
+      any = true;
+    }
+    return any ? th : null;
+  }
+
+  function livePointToRow(pt, data) {
+    var t = (pt && typeof pt.temp === 'number' && isFinite(pt.temp)) ?
+        pt.temp : NaN;
+    var h = (pt && typeof pt.hum === 'number' && isFinite(pt.hum)) ?
+        pt.hum : NaN;
+    data.times.push(pt && typeof pt.t === 'string' ? pt.t : '');
+    data.temps.push(t);
+    data.humids.push(h);
+    data.tAlerts.push(!!(pt && pt.ta));
+    data.hAlerts.push(!!(pt && pt.hb));
+  }
+
+  function liveReplace(resp) {
+    var data = liveEmptyData();
+    var pts = (resp && Array.isArray(resp.points)) ? resp.points : [];
+    for (var i = 0; i < pts.length; i++)
+      livePointToRow(pts[i], data);
+    data.thresholds = liveLimits(resp);
+    data.start = (resp && typeof resp.start === 'string' && resp.start) ?
+        resp.start : null;
+    data.end = null;
+    live.data = data;
+    live.gen = (resp && typeof resp.generation === 'number') ?
+        resp.generation : 0;
+    live.seq = (resp && typeof resp.seq_end === 'number') ? resp.seq_end : 0;
+  }
+
+  function liveAppend(resp) {
+    if (!live.data)
+      liveReplace({ points: [], generation: live.gen, seq_end: live.seq });
+    var pts = (resp && Array.isArray(resp.points)) ? resp.points : [];
+    for (var i = 0; i < pts.length; i++)
+      livePointToRow(pts[i], live.data);
+    while (live.data.times.length > 500) {
+      live.data.times.shift();
+      live.data.temps.shift();
+      live.data.humids.shift();
+      live.data.tAlerts.shift();
+      live.data.hAlerts.shift();
+    }
+    live.data.thresholds = liveLimits(resp);
+    if (resp && typeof resp.start === 'string' && resp.start)
+      live.data.start = resp.start;
+    live.seq = (resp && typeof resp.seq_end === 'number') ?
+        resp.seq_end : live.seq;
+  }
+
+  function setLiveBadge(state) {
+    var b = document.getElementById('liveBadge');
+    b.className = 'badge ' + (state === 'on' ? 'badge-ok' :
+                              state === 'warn' ? 'badge-warn' : 'badge-mute');
+  }
+
+  function setLiveStatus(text) {
+    document.getElementById('liveStatus').textContent = text;
+  }
+
+  // Optional MAX17048 battery (device /api/health): percentage + voltage
+  // only when the gauge reports a valid reading; otherwise explicit n/a.
+  async function batteryTick() {
+    if (document.hidden)
+      return;
+    try {
+      var res = await fetch('/api/health');
+      if (!res.ok)
+        return;
+      var h = await res.json();
+      var el = document.getElementById('batteryStatus');
+      if (!el)
+        return;
+      el.textContent = h.battery_valid
+        ? 'Battery ' + h.battery_pct + '% · ' +
+          Number(h.battery_v).toFixed(2) + ' V'
+        : 'Battery n/a';
+    } catch (e) { /* keep the last shown text */ }
+  }
+
+  function updateLiveOption(active, identity) {
+    var sel = document.getElementById('logSelect');
+    var opt = null, i;
+    for (i = 0; i < sel.options.length; i++) {
+      if (sel.options[i].value === LIVE_VALUE) {
+        opt = sel.options[i];
+        break;
+      }
+    }
+    if (active) {
+      if (!opt) {
+        opt = document.createElement('option');
+        opt.value = LIVE_VALUE;
+        if (sel.options.length)
+          sel.insertBefore(opt, sel.options[0]);
+        else
+          sel.add(opt);
+      }
+      opt.textContent = '● LIVE — Recording…';
+    } else if (opt) {
+      if (sel.value === LIVE_VALUE)
+        sel.value = sel.options.length > 1 ? sel.options[1].value : '';
+      sel.removeChild(opt);
+    }
+  }
+
+  function removeLiveOption() {
+    updateLiveOption(false);
+  }
+
+  function updateLiveScope(total) {
+    // Reserved slot (see #liveScope in app.css): the line always occupies
+    // its height, so switching between LIVE and history never moves the
+    // download controls or the chart. Only the text changes.
+    var scope = document.getElementById('liveScope');
+    if (!live.mode || !live.data) {
+      scope.textContent = '';
+      return;
+    }
+    var n = live.data.times.length;
+    scope.textContent = 'Live window: latest ' + n + ' of ' + total +
+      ' recorded samples. CSV downloads stay complete after Stop.';
+  }
+
+  function pauseFollow() {
+    if (!live.mode || live.followPaused || !live.data ||
+        !live.data.times.length)
+      return;
+    live.followPaused = true;
+    document.getElementById('resumeBtn').hidden = false;
+  }
+
+  function renderLive() {
+    if (!live.data)
+      return;
+    // Callers guarantee follow mode (paused views never repaint: the
+    // window stays exactly where the user left it).
+    chartView = null;
+    renderChart(live.data, selectedUnitC);
+    renderPeriod(live.identity || LIVE_VALUE, live.data, selectedUnitC, true);
+    renderSummary(live.data, selectedUnitC, true);
+    updateLiveScope(live.seq);
+    updateZoomButtons();
+    document.getElementById('csvBtn').disabled = true;
+    document.getElementById('imgBtn').disabled = chart === null;
+  }
+
+  async function enterLive() {
+    /* Ownership was taken by the caller (selection or boot auto-enter);
+     * the captured epoch only validates the awaited unit fetch. */
+    var e = live.epoch;
+    live.mode = true;
+    live.followPaused = false;
+    document.getElementById('resumeBtn').hidden = true;
+    document.getElementById('errorState').hidden = true;
+    if (!live.data)
+      live.data = liveEmptyData();
+    var unitC = await fetchUnit();
+    if (e !== live.epoch || !live.mode)
+      return; // stale: user left LIVE while the unit fetch was in flight
+    selectedUnitC = unitC;
+    chartView = null;
+    renderLive();
+    setLiveBadge('on');
+    // The next poll (≤1 s) refreshes this; entering never waits for it.
+    setLiveStatus('● LIVE — Recording…' + (live.data && live.data.times.length ?
+                  ' (' + live.data.times.length + ' samples)' :
+                  ' (waiting for first sample)'));
+  }
+
+  function exitLive() {
+    /* Ownership was taken by the caller (selection, handover, or the
+     * session-ended fallback). */
+    live.mode = false;
+    live.followPaused = false;
+    document.getElementById('resumeBtn').hidden = true;
+    document.getElementById('liveScope').textContent = '';
+    setLiveBadge(live.active ? 'warn' : 'mute');
+  }
+
+  /* One page-global 1 s interval drives discovery and following; the
+   * in-flight guard prevents overlap on slow links, a hidden tab disarms
+   * the interval entirely, and failures back off by timestamp (no extra
+   * timers, no request during backoff). The interval handle stays inert
+   * where setInterval is unavailable. */
+  function liveTick() {
+    if (live.inflight)
+      return;
+    if (typeof document !== 'undefined' && document.hidden)
+      return;
+    if (typeof Date.now === 'function' && Date.now() < live.backoffUntil)
+      return;
+    livePoll();
+  }
+
+  function armLive() {
+    if (live.iv || typeof setInterval !== 'function')
+      return;
+    live.iv = setInterval(liveTick, 1000);
+  }
+
+  function disarmLive() {
+    if (live.iv) {
+      try { clearInterval(live.iv); } catch (e) { /* fixture */ }
+      live.iv = null;
+    }
+  }
+
+  function liveFail() {
+    live.failCount++;
+    var backoff = Math.min(8000, 1000 * Math.pow(2, live.failCount - 1));
+    live.backoffUntil = (typeof Date.now === 'function' ? Date.now() : 0) +
+      backoff;
+    setLiveBadge('warn');
+    setLiveStatus('Connection lost — retrying…');
+  }
+
+  function validLiveResp(resp) {
+    return !!resp && typeof resp.active === 'boolean' &&
+      typeof resp.generation === 'number' &&
+      typeof resp.seq_start === 'number' &&
+      typeof resp.seq_end === 'number' && Array.isArray(resp.points);
+  }
+
+  async function liveHandover(resp) {
+    var gen = resp.generation;
+    if (live.handoverFor === gen)
+      return;
+    live.handoverFor = gen;
+    live.epoch++;
+    var e = live.epoch;
+    live.mode = false;
+    live.followPaused = false;
+    document.getElementById('resumeBtn').hidden = true;
+    document.getElementById('liveScope').textContent = '';
+    removeLiveOption();
+    setLiveBadge('mute');
+    setLiveStatus('Recording stopped — loading the finalized file…');
+    // The Stop path renamed temp→final before this poll, so the finalized
+    // file is already in the catalog: one list refresh selects and loads
+    // it through the exact history path (no CSV parsing changes). A kept
+    // temp identity on partial files resolves the same way. A user
+    // navigation during the handover owns the view: skip the trailing
+    // status so it cannot overwrite the new selection.
+    await refreshList(resp.identity);
+    if (e !== live.epoch)
+      return;
+    setLiveStatus(live.active ? '' : 'No live recording.');
+  }
+
+  async function livePoll() {
+    if (live.inflight)
+      return;
+    var epoch = live.epoch;
+    var url = '/api/live?gen=' + live.gen + '&since=' + live.seq;
+    live.inflight = true;
+    try {
+      var res = await fetch(url);
+      if (!res.ok)
+        throw new Error('live ' + res.status);
+      var resp = await res.json();
+      if (!validLiveResp(resp))
+        throw new Error('live shape');
+      live.inflight = false;
+      if (epoch !== live.epoch)
+        return; // selection/session/handover moved on: stale response
+      live.failCount = 0;
+      live.backoffUntil = 0;
+      /* Boot discovery: the first completed poll decides the initial
+       * view. A recording already active then is followed immediately;
+       * anything later (or any deliberate user selection meanwhile)
+       * never steals the view. */
+      var firstBoot = !live.bootSeen;
+      live.bootSeen = true;
+      var wasActive = live.active;
+      var prevGen = live.gen;
+      live.active = resp.active;
+      live.identity = (typeof resp.identity === 'string') ?
+          resp.identity : '';
+      if (resp.active) {
+        setLiveBadge('on');
+        if (prevGen !== 0 && resp.generation !== prevGen) {
+          // A new recording admits a fresh generation: replace, never mix.
+          // The zoomed thing is gone, so following restarts unlocked.
+          liveReplace(resp);
+          live.handoverFor = 0;
+          live.followPaused = false;
+          document.getElementById('resumeBtn').hidden = true;
+          if (live.mode) {
+            chartView = null;
+            renderLive();
+          }
+          updateLiveOption(true, resp.identity);
+          setLiveStatus(live.mode ? '● New recording — following LIVE.' :
+            'Recording in progress — select ● LIVE to follow.');
+        } else {
+          if (resp.reset || resp.generation !== live.gen)
+            liveReplace(resp);
+          else
+            liveAppend(resp);
+          updateLiveOption(true, resp.identity);
+          if (!live.bootResolved && firstBoot && !live.mode) {
+            // Initial LIVE view: the recording was already active when the
+            // page opened (catalog-first and live-first orders converge
+            // here, since the catalog rebuild preserves a live view). A
+            // deliberate history pick during boot already resolved, so a
+            // later discovery or session never steals the selection.
+            live.bootResolved = true;
+            live.epoch++;
+            document.getElementById('logSelect').value = LIVE_VALUE;
+            await enterLive();
+            return;
+          }
+          if (live.mode) {
+            if (live.followPaused) {
+              // Frozen window: the chart is untouched, only the status
+              // and scope advance so the pause stays honest.
+              setLiveStatus('Paused — ' + live.data.times.length +
+                ' samples buffered. Resume live to catch up.');
+              updateLiveScope(resp.seq_end);
+            } else {
+              renderLive();
+              setLiveStatus('● LIVE — Recording…' + (live.data.times.length ?
+                ' (' + live.data.times.length + ' samples)' :
+                ' (waiting for first sample)'));
+              updateLiveScope(resp.seq_end);
+            }
+          } else {
+            setLiveStatus('Recording in progress — select ● LIVE to follow.');
+          }
+        }
+      } else {
+        // No active session on the device.
+        if (wasActive && prevGen !== 0 && prevGen === resp.generation) {
+          // The tracked session just ended: hand over once.
+          if (live.mode) {
+            await liveHandover(resp);
+          } else {
+            removeLiveOption();
+            setLiveStatus('Recording stopped.');
+            try { Chillog.toast('Recording stopped'); } catch (e) { /* fixture */ }
+            await refreshList();
+          }
+        } else {
+          removeLiveOption();
+          if (resp.generation !== live.gen && live.gen !== 0) {
+            // Quiet session rotation with nothing active (failed Start):
+            // resync the cursor so the next session starts clean.
+            live.gen = resp.generation;
+            live.seq = resp.seq_end;
+          }
+          if (!live.mode)
+            setLiveStatus('No live recording.');
+          else {
+            // The LIVE option is gone with the session: fall back to the
+            // selected history recording instead of a frozen live window.
+            live.epoch++;
+            exitLive();
+            await loadSelected();
+            setLiveStatus('Live session ended.');
+          }
+        }
+      }
+    } catch (e) {
+      live.inflight = false;
+      if (epoch !== live.epoch)
+        return;
+      liveFail();
+    }
+  }
+
+  function renderChart(data, unitC) {
+    var ctx = document.getElementById('chart').getContext('2d');
+    if (chart)
+      chart.destroy();
+    chart = null;
+    if (typeof Chart === 'undefined') {
+      showError('Chart library did not load. Reload the page.');
+      return;
+    }
+    var c = Chillog.chartColors();
+    var deg = unitC ? '°C' : '°F';
+    /* Recorded Celsius converts for display only; raw values, CSV bytes,
+     * alerts and stored thresholds are never altered here. */
+    var cv = function (v) { return Chillog.dispTemp(v, unitC); };
+    /* Explore window slices (never resamples), so timestamp order and NaN
+     * gaps survive zoom and pan. */
+    var n = data.times.length;
+    chartView = Chillog.zoomWindow(n, chartView, null);
+    var view = chartView;
+    function sliceWindow(arr) { return arr.slice(view.lo, view.hi + 1); }
+    var times = sliceWindow(data.times);
+    var humids = sliceWindow(data.humids);
+    var tempsD = sliceWindow(data.temps).map(function (v) {
+      return (typeof v === 'number' && isFinite(v)) ? cv(v) : NaN;
+    });
+    /* Temperature axis: every valid displayed sample and relevant recorded
+     * limit stays inside; a 2-degree minimum span keeps hundredth-degree
+     * drift readable instead of dramatic. Missing pairs contribute
+     * nothing; samples and CSV precision untouched. */
+    var tLims = data.thresholds ?
+      [data.thresholds.tempUpper, data.thresholds.tempLower].map(
+        function (v) {
+          return (typeof v === 'number' && isFinite(v)) ? cv(v) : null;
+        }) : null;
+    var tRange = Chillog.axisRange(tempsD, tLims, 2);
+    /* Same-day recordings show time-only ticks; multi-day recordings keep
+     * a short month-day prefix. At close zoom the window spans seconds, so
+     * ticks carry HH:MM:SS instead of repeated identical HH:MM text.
+     * Full timestamps stay in tooltips (Chart.js default title) and the
+     * period display above. Timestamps are sliced verbatim: no Date parsing
+     * and no timezone shift anywhere on this path. */
+    var firstT = times.length ? String(times[0]) : '';
+    var lastT = times.length ? String(times[times.length - 1]) : '';
+    var sameDay = firstT.length >= 10 && firstT.slice(0, 10) === lastT.slice(0, 10);
+    var showSeconds = false;
+    if (times.length > 1)
+      showSeconds = Chillog.showTickSeconds(Chillog.parseTimeMs(firstT),
+                                            Chillog.parseTimeMs(lastT));
+    var sets = [
+      {
+        label: 'Humidity %', data: humids, yAxisID: 'yH',
+        borderColor: c.humid, borderWidth: 2, pointRadius: 0, tension: 0,
+        spanGaps: false
+      },
+      {
+        label: 'Temperature ' + deg, data: tempsD, yAxisID: 'yT',
+        borderColor: c.temp, borderWidth: 2, pointRadius: 0, tension: 0,
+        spanGaps: false
+      }
+    ];
+    /* Render only valid recorded limits, each on its own axis, with
+     * visible dashed styling. Missing pairs are skipped, never zero.
+     * Only the temperature axis converts to the display unit; humidity
+     * limits stay in percent in both unit modes. The first limit dataset
+     * carries the single 'Limits' legend entry; the rest keep detailed
+     * labels for tooltips only. */
+    var firstLimit = true;
+    function limitLine(label, axis, value, color) {
+      if (typeof value !== 'number' || !isFinite(value))
+        return;
+      var shown = axis === 'yT' ? cv(value) : value;
+      var constant = times.map(function () { return shown; });
+      sets.push({
+        label: firstLimit ? 'Limits' : label, data: constant,
+        yAxisID: axis, borderColor: color, borderWidth: 2,
+        borderDash: [6, 4], pointRadius: 0, tension: 0
+      });
+      firstLimit = false;
+    }
+    if (data.thresholds) {
+      limitLine('Temp upper ' + deg, 'yT', data.thresholds.tempUpper, c.temp);
+      limitLine('Temp lower ' + deg, 'yT', data.thresholds.tempLower, c.temp);
+      limitLine('Humid upper %', 'yH', data.thresholds.humidUpper, c.humid);
+      limitLine('Humid lower %', 'yH', data.thresholds.humidLower, c.humid);
+    }
+    sets[0].pointRadius = sliceWindow(data.hAlerts).map(function (a) { return a ? 4 : 0; });
+    sets[1].pointRadius = sliceWindow(data.tAlerts).map(function (a) { return a ? 4 : 0; });
+    chart = new Chart(ctx, {
+      type: 'line',
+      data: { labels: times, datasets: sets },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        scales: {
+          x: { grid: { color: c.line }, ticks: { color: c.muted, maxTicksLimit: 6,
+            /* Window indices (not full-recording ones): the labels array is
+             * the sliced window, so the tick position indexes `times`. */
+            callback: function (value) {
+              var label = times[value];
+              if (typeof label === 'undefined')
+                return '';
+              if (showSeconds)
+                return Chillog.tickLabelSeconds(label);
+              return Chillog.tickLabel(label, sameDay);
+            } } },
+          yH: { position: 'left', min: 0, max: 100,
+            title: { display: true, text: 'Humidity %', color: c.muted },
+            ticks: { color: c.muted, precision: 0 }, grid: { color: c.line } },
+          yT: { position: 'right',
+            suggestedMin: tRange ? tRange.min : undefined,
+            suggestedMax: tRange ? tRange.max : undefined,
+            title: { display: true, text: 'Temperature ' + deg, color: c.muted },
+            ticks: { color: c.muted, precision: 2 }, grid: { display: false } }
+        },
+        interaction: { mode: 'index', intersect: false },
+        plugins: { tooltip: {
+            filter: function (item) { return item.datasetIndex < 2; },
+            callbacks: {
+              title: function (items) {
+                if (!items || !items.length)
+                  return '';
+                return String(times[items[0].dataIndex]);
+              },
+              label: function (ctx) {
+                var v = ctx.parsed.y;
+                if (ctx.datasetIndex === 1) {
+                  if (typeof v !== 'number' || !isFinite(v))
+                    return ' Temperature: no data';
+                  return ' Temperature: ' + v + ' ' + deg;
+                }
+                if (typeof v !== 'number' || !isFinite(v))
+                  return ' Humidity: no data';
+                return ' Humidity: ' + v + ' %';
+              }
+            }
+          },
+          legend: { position: 'top',
+          labels: { color: c.text, usePointStyle: true, padding: 14, boxWidth: 12,
+            /* The single Limits key draws as a short dashed neutral stroke
+             * (not a coloured circle) via the shared helper; extra limit
+             * lines stay visible on the plot and in tooltips. */
+            generateLabels: function (chart) {
+              return Chillog.limitsLegendLabels(
+                Chart.defaults.plugins.legend.labels.generateLabels.call(this, chart),
+                c.text);
+            },
+            /* Two measurements plus the single Limits key; extra limit
+             * lines stay visible on the plot and in tooltips. */
+            filter: function (item) { return item.datasetIndex < 3; } },
+          /* Temperature/Humidity toggle their own series; Limits toggles
+           * every recorded limit line as a group. */
+          onClick: function (e, item, legend) {
+            var ci = legend.chart;
+            var idx = item.datasetIndex;
+            var k;
+            function setAll(visible) {
+              for (k = 2; k < ci.data.datasets.length; k++) {
+                if (visible) ci.show(k); else ci.hide(k);
+              }
+            }
+            if (idx >= 2) {
+              var anyVisible = false;
+              for (k = 2; k < ci.data.datasets.length; k++) {
+                if (ci.isDatasetVisible(k)) { anyVisible = true; break; }
+              }
+              setAll(!anyVisible);
+              return;
+            }
+            if (ci.isDatasetVisible(idx)) ci.hide(idx); else ci.show(idx);
+          } } }
+      }
+    });
+    document.getElementById('imgBtn').disabled = false;
+    updateZoomButtons();
+  }
+
+  function updateZoomButtons() {
+    var shown = displayData();
+    var has = !!shown && shown.times.length > 10;
+    var ids = ['zoomInBtn', 'zoomOutBtn', 'resetZoomBtn'];
+    for (var i = 0; i < ids.length; i++)
+      document.getElementById(ids[i]).disabled = !has;
+  }
+
+  function explore(action) {
+    var shown = displayData();
+    if (!shown || !shown.times.length)
+      return;
+    if (live.mode && action !== 'reset')
+      pauseFollow();
+    else if (live.mode && action === 'reset' && live.followPaused) {
+      live.followPaused = false;
+      document.getElementById('resumeBtn').hidden = true;
+    }
+    chartView = Chillog.zoomWindow(shown.times.length, chartView, action);
+    renderChart(shown, selectedUnitC);
+  }
+
+  /* Gesture renders coalesce: a wheel/pinch/drag burst repaints at most once
+   * per animation frame instead of rebuilding the chart for every raw
+   * pointer event. Without rAF (host fixtures) the render stays synchronous
+   * so the same call sequence is observable. */
+  var renderQueued = false;
+  function queueRender() {
+    var shown = displayData();
+    if (!shown)
+      return;
+    if (typeof requestAnimationFrame === 'function') {
+      if (renderQueued)
+        return;
+      renderQueued = true;
+      requestAnimationFrame(function () {
+        renderQueued = false;
+        renderChart(displayData(), selectedUnitC);
+      });
+    } else {
+      renderChart(shown, selectedUnitC);
+    }
+  }
+
+  /* Canvas-local X of a pointer event (fixture DOM without geometry passes
+   * canvas-local coordinates straight through). Null when unmappable. */
+  function plotX(clientX) {
+    var canvas = null;
+    try {
+      canvas = document.getElementById('chart');
+      if (canvas && typeof canvas.getBoundingClientRect === 'function') {
+        var r = canvas.getBoundingClientRect();
+        if (r && typeof r.left === 'number')
+          return clientX - r.left;
+      }
+    } catch (e) { /* fall through to canvas-local */ }
+    return clientX;
+  }
+
+  function plotArea() {
+    if (chart && chart.chartArea) {
+      var a = chart.chartArea;
+      if (a && a.right > a.left && a.bottom > a.top)
+        return a;
+    }
+    return null;
+  }
+
+  function inPlot(clientX, clientY) {
+    var a = plotArea();
+    if (!a)
+      return false;
+    var x = plotX(clientX);
+    var y = clientY;
+    try {
+      var canvas = document.getElementById('chart');
+      if (canvas && typeof canvas.getBoundingClientRect === 'function') {
+        var r = canvas.getBoundingClientRect();
+        if (r && typeof r.top === 'number')
+          y = clientY - r.top;
+      }
+    } catch (e) { /* canvas-local */ }
+    return x >= a.left && x <= a.right && y >= a.top && y <= a.bottom;
+  }
+
+  /* Sample index under the cursor: the anchor every gesture zooms around.
+   * Null outside the plot (legend, axes) or before the first render. */
+  function anchorIndex(clientX) {
+    var shown = displayData();
+    if (!shown || !shown.times.length || !chartView)
+      return null;
+    var a = plotArea();
+    if (!a)
+      return null;
+    var x = plotX(clientX);
+    var frac = (x - a.left) / (a.right - a.left);
+    if (!(frac >= 0))
+      frac = 0;
+    if (!(frac <= 1))
+      frac = 1;
+    return chartView.lo + frac * (chartView.hi - chartView.lo);
+  }
+
+  function onChartWheel(e) {
+    var shown = displayData();
+    if (!e || !shown || !shown.times.length)
+      return;
+    /* Browser Ctrl/Cmd+wheel zoom stays native; scrolling outside the plot
+     * (legend, page) is never intercepted. */
+    if (e.ctrlKey || e.metaKey)
+      return;
+    if (typeof e.clientY !== 'undefined' && !inPlot(e.clientX, e.clientY))
+      return;
+    var anchor = anchorIndex(e.clientX);
+    if (anchor === null)
+      return;
+    if (typeof e.preventDefault === 'function')
+      e.preventDefault();
+    var delta = e.deltaY || 0;
+    if (delta === 0)
+      return;
+    if (live.mode)
+      pauseFollow();
+    chartView = Chillog.zoomAt(shown.times.length, chartView, anchor,
+                               delta > 0 ? 1.25 : 0.8);
+    queueRender();
+  }
+
+  /* Pointer-gesture state: one drag pointer pans; two pointers pinch-zoom
+   * around their midpoint. Plain object (fixture contexts lack Map). */
+  var gesture = { pointers: {}, dragId: null, dragX: 0, pinchD0: 0,
+                  pinchMid: 0, pinchView: null };
+
+  function gestureCount() {
+    var n = 0;
+    for (var k in gesture.pointers)
+      if (Object.prototype.hasOwnProperty.call(gesture.pointers, k))
+        n++;
+    return n;
+  }
+
+  function endPointer(id) {
+    delete gesture.pointers[id];
+    if (gesture.dragId === id)
+      gesture.dragId = null;
+    if (gestureCount() < 2)
+      gesture.pinchView = null;
+  }
+
+  function onPointerDown(e) {
+    var shown = displayData();
+    if (!e || typeof e.pointerId === 'undefined' || typeof e.clientX === 'undefined')
+      return;
+    if (!shown || !shown.times.length)
+      return;
+    /* Legend and axes keep their own clicks: only the plot starts a pan or
+     * pinch. Hover without buttons never reaches here, so tooltips stay. */
+    if (!inPlot(e.clientX, e.clientY))
+      return;
+    var canvas = null;
+    try { canvas = document.getElementById('chart'); } catch (ex) { canvas = null; }
+    gesture.pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    if (gestureCount() === 2) {
+      var ids = [];
+      for (var k in gesture.pointers)
+        if (Object.prototype.hasOwnProperty.call(gesture.pointers, k))
+          ids.push(k);
+      var p0 = gesture.pointers[ids[0]], p1 = gesture.pointers[ids[1]];
+      var dx = plotX(p1.x) - plotX(p0.x);
+      gesture.pinchD0 = Math.abs(dx) || 1;
+      gesture.pinchMid = anchorIndex((p0.x + p1.x) / 2);
+      gesture.pinchView = chartView;
+      gesture.dragId = null;
+    } else {
+      gesture.dragId = e.pointerId;
+      gesture.dragX = plotX(e.clientX);
+    }
+    try {
+      if (canvas && typeof canvas.setPointerCapture === 'function')
+        canvas.setPointerCapture(e.pointerId);
+    } catch (ex) { /* older browsers: up/cancel still cleans up */ }
+  }
+
+  function onPointerMove(e) {
+    var shown = displayData();
+    if (!e || typeof e.pointerId === 'undefined' || typeof e.clientX === 'undefined')
+      return;
+    if (!Object.prototype.hasOwnProperty.call(gesture.pointers, e.pointerId))
+      return;
+    if (!shown || !shown.times.length || !chartView)
+      return;
+    var a = plotArea();
+    if (!a)
+      return;
+    gesture.pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    var n = shown.times.length;
+    if (gestureCount() >= 2 && gesture.pinchView) {
+      var ids = [];
+      for (var k in gesture.pointers)
+        if (Object.prototype.hasOwnProperty.call(gesture.pointers, k))
+          ids.push(k);
+      if (ids.length < 2)
+        return;
+      var q0 = gesture.pointers[ids[0]], q1 = gesture.pointers[ids[1]];
+      var dist = Math.abs(plotX(q1.x) - plotX(q0.x)) || 1;
+      var mid = anchorIndex((q0.x + q1.x) / 2);
+      if (mid === null)
+        mid = gesture.pinchMid;
+      if (live.mode)
+        pauseFollow();
+      chartView = Chillog.zoomAt(n, gesture.pinchView, mid,
+                                 gesture.pinchD0 / dist);
+      queueRender();
+      return;
+    }
+    if (gesture.dragId === e.pointerId) {
+      /* Horizontal drag pans through recording time; vertical page scroll
+       * is preserved by the canvas touch-action (pan-y). */
+      var x = plotX(e.clientX);
+      var perPx = (chartView.hi - chartView.lo + 1) / (a.right - a.left);
+      var delta = -(x - gesture.dragX) * perPx;
+      if (delta !== 0) {
+        if (live.mode)
+          pauseFollow();
+        chartView = Chillog.panBy(n, chartView, delta);
+        queueRender();
+      }
+      gesture.dragX = x;
+    }
+  }
+
+  function onPointerUp(e) {
+    if (!e || typeof e.pointerId === 'undefined')
+      return;
+    endPointer(e.pointerId);
+  }
+
+  function attachGestures() {
+    var canvas = null;
+    try { canvas = document.getElementById('chart'); } catch (e) { return; }
+    if (!canvas || typeof canvas.addEventListener !== 'function' || canvas._chillogGestures)
+      return;
+    canvas._chillogGestures = true;
+    try {
+      canvas.addEventListener('wheel', onChartWheel, { passive: false });
+    } catch (e) {
+      canvas.addEventListener('wheel', onChartWheel);
+    }
+    canvas.addEventListener('pointerdown', onPointerDown);
+    canvas.addEventListener('pointermove', onPointerMove);
+    canvas.addEventListener('pointerup', onPointerUp);
+    canvas.addEventListener('pointercancel', onPointerUp);
+  }
+
+  function onSelectChange() {
+    /* Every deliberate selection takes view ownership first, so any
+     * in-flight history/live/catalog response is dropped on arrival. */
+    live.epoch++;
+    live.bootResolved = true;
+    var file = document.getElementById('logSelect').value;
+    if (file === LIVE_VALUE) {
+      enterLive();
+      // The next poll (≤1 s) catches the buffer up; an immediate poll
+      // would double-request with the boot discovery already in flight.
+      return;
+    }
+    if (live.mode)
+      exitLive();
+    loadSelected();
+  }
+
+  document.getElementById('logSelect').addEventListener('change', onSelectChange);
+  document.getElementById('resumeBtn').addEventListener('click', function () {
+    if (!live.mode || !live.data)
+      return;
+    // Window-only: resuming re-renders synchronously and must not
+    // invalidate the in-flight poll (its samples keep the follow tail).
+    live.followPaused = false;
+    document.getElementById('resumeBtn').hidden = true;
+    chartView = null;
+    renderLive();
+  });
+  document.getElementById('zoomInBtn').addEventListener('click', function () { explore('in'); });
+  document.getElementById('zoomOutBtn').addEventListener('click', function () { explore('out'); });
+  document.getElementById('resetZoomBtn').addEventListener('click', function () { explore('reset'); });
+  attachGestures();
+  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    // A hidden tab disarms the interval (no requests while hidden);
+    // returning re-arms and fires one immediate poll.
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) {
+        disarmLive();
+      } else {
+        armLive();
+        liveTick();
+      }
+    });
+  }
+  document.getElementById('csvBtn').addEventListener('click', function () {
+    if (live.mode || !selectedFile)
+      return;
+    Chillog.triggerDownload(Chillog.downloadURI(selectedFile), selectedFile);
+  });
+  document.getElementById('imgBtn').addEventListener('click', function () {
+    if (!chart)
+      return;
+    Chillog.triggerDownload(chart.toBase64Image(), 'chart.png');
+  });
+  refreshList();
+  // LIVE discovery arms with the catalog load: the first poll fires on the
+  // next interval tick (and immediately below), then roughly every second.
+  armLive();
+  liveTick();
+  batteryTick();
+  setInterval(batteryTick, 10000);
+})();
+</script>
+</body>
+</html>

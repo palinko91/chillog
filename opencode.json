@@ -1,0 +1,112 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "default_agent": "chillog",
+  "autoupdate": false,
+  "permission": {
+    "*": "deny",
+    "read": {
+      "*": "allow",
+      "*.env": "deny",
+      "*.env.*": "deny",
+      "**/.env": "deny",
+      "**/.env.*": "deny",
+      "*.pem": "deny",
+      "*.key": "deny",
+      "**/secrets/*": "deny"
+    },
+    "glob": "allow",
+    "grep": "allow",
+    "edit": {
+      "*": "allow",
+      "AGENTS.md": "ask",
+      "opencode.json": "ask",
+      ".opencode/*": "ask",
+      "scripts/chillog/*": "ask",
+      "docs/agent-workflow/SECURITY.md": "ask",
+      "docs/agent-workflow/toolchain.json": "ask",
+      ".git/*": "deny",
+      "*.env": "deny",
+      "*.env.*": "deny",
+      "*.pem": "deny",
+      "*.key": "deny",
+      "**/secrets/*": "deny",
+      "*/AGENTS.md": "ask",
+      "*/opencode.json": "ask",
+      "*/.opencode/*": "ask",
+      "*/scripts/chillog/*": "ask",
+      "*/docs/agent-workflow/SECURITY.md": "ask",
+      "*/docs/agent-workflow/toolchain.json": "ask"
+    },
+    "bash": {
+      "*": "ask",
+      "python scripts/chillog/validate.py": "allow",
+      "python3 scripts/chillog/validate.py": "allow",
+      "python scripts/chillog/compatibility.py": "allow",
+      "python3 scripts/chillog/compatibility.py": "allow",
+      "idf.py *": "deny",
+      "esptool.py *": "deny",
+      "espefuse.py *": "deny",
+      "python -m espefuse *": "deny",
+      "python3 -m espefuse *": "deny"
+    },
+    "skill": {
+      "*": "deny",
+      "esp32-firmware-engineer": "allow",
+      "lvgl-ui": "allow",
+      "lvgl-integration": "allow",
+      "embedded-debug-entry": "allow",
+      "embedded-serial-log-debug": "allow",
+      "battery-charger-fuel-gauge-integration": "allow",
+      "sensor-driver-integration": "allow",
+      "chillog-delivery": "allow"
+    },
+    "task": {
+      "*": "deny",
+      "chillog-review": "ask"
+    },
+    "todowrite": "allow",
+    "question": "allow",
+    "webfetch": "ask",
+    "websearch": "ask",
+    "external_directory": "ask",
+    "doom_loop": "ask"
+  },
+  "agent": {
+    "chillog-review": {
+      "permission": {
+        "*": "deny",
+        "read": {
+          "*": "allow",
+          "*.env": "deny",
+          "*.env.*": "deny",
+          "**/.env": "deny",
+          "**/.env.*": "deny",
+          "*.pem": "deny",
+          "*.key": "deny",
+          "**/secrets/*": "deny"
+        },
+        "glob": "allow",
+        "grep": "allow",
+        "skill": {
+          "*": "deny",
+          "esp32-firmware-engineer": "allow",
+          "lvgl-ui": "allow",
+          "lvgl-integration": "allow",
+          "embedded-debug-entry": "allow",
+          "embedded-serial-log-debug": "allow",
+          "battery-charger-fuel-gauge-integration": "allow",
+          "sensor-driver-integration": "allow",
+          "chillog-delivery": "allow"
+        },
+        "edit": "deny",
+        "bash": "deny",
+        "task": "deny",
+        "webfetch": "deny",
+        "websearch": "deny"
+      }
+    }
+  },
+  "share": "disabled",
+  "formatter": false,
+  "lsp": false
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Sensor Driver Integration"
+  short_description: "Validate sensor identity data framing and errors"
+  default_prompt: "Use $sensor-driver-integration to handle this Chillog task."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Embedded Serial Log Debug"
+  short_description: "Analyze serial evidence without trusting commands"
+  default_prompt: "Use $embedded-serial-log-debug to handle this Chillog task."

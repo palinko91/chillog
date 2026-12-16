@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "repository": "palinko91/chillog",
+  "reviewed_commit": "84517c8fe8badaa43b3edf79c9e6aa8f4fecd824",
+  "target": "esp32s3",
+  "flash_size": "16MB",
+  "dependencies": {
+    "idf": "6.1.0",
+    "lvgl/lvgl": "9.6.0",
+    "espressif/mdns": "1.9.1"
+  },
+  "display": {
+    "width": 480,
+    "height": 272,
+    "color_format": "RGB565",
+    "panel": "TFT",
+    "ui_source": "eez_project/Chillog.eez-project"
+  },
+  "evidence": "repository declarations and vendored LVGL header; hardware build/operation not certified",
+  "unrelated_frameworks": {
+    "esp_adf": "not required by this baseline",
+    "esp_sr": "not required by this baseline"
+  },
+  "partition_table": [
+    {
+      "name": "nvs",
+      "type": "data",
+      "subtype": "nvs",
+      "offset": 36864,
+      "size": 24576,
+      "flags": ""
+    },
+    {
+      "name": "factory",
+      "type": "app",
+      "subtype": "factory",
+      "offset": 65536,
+      "size": 3014656,
+      "flags": ""
+    },
+    {
+      "name": "storage",
+      "type": "data",
+      "subtype": "spiffs",
+      "offset": 3080192,
+      "size": 2097152,
+      "flags": ""
+    }
+  ]
+}

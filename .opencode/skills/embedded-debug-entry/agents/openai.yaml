@@ -1,0 +1,4 @@
+interface:
+  display_name: "Embedded Debug Entry"
+  short_description: "Triage embedded failures before changing code"
+  default_prompt: "Use $embedded-debug-entry to handle this Chillog task."

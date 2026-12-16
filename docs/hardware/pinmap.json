@@ -1,0 +1,54 @@
+{
+  "target": "esp32s3",
+  "status": "SOURCE_BASELINE_NOT_PHYSICAL_VERIFICATION",
+  "source": "main/main.c at 84517c8fe8badaa43b3edf79c9e6aa8f4fecd824",
+  "i2c": {
+    "port": 0,
+    "scl": 20,
+    "sda": 19,
+    "logic_voltage": 3.3
+  },
+  "lcd": {
+    "data": [
+      8,
+      3,
+      46,
+      9,
+      1,
+      5,
+      6,
+      7,
+      15,
+      16,
+      4,
+      45,
+      48,
+      47,
+      21,
+      14
+    ],
+    "vsync": 41,
+    "hsync": 39,
+    "de": 40,
+    "pclk": 42,
+    "backlight": 2
+  },
+  "peripherals": {
+    "sht45": {
+      "address": "0x44",
+      "status": "driver present; actual sensor identity unconfirmed"
+    },
+    "pcf8563": {
+      "address": "0x51",
+      "status": "driver present"
+    },
+    "max17048": {
+      "address": "0x36",
+      "status": "driver present (read-only monitor); proposal only, no approved power wiring"
+    }
+  },
+  "notes": [
+    "GPIO8/9 cannot be repurposed for the gauge while this LCD routing is used.",
+    "Check boot/strapping pins, native USB19/20, SD and touch routing before assigning any other GPIO."
+  ]
+}

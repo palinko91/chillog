@@ -1,0 +1,71 @@
+# WiFi & PSRAM Optimization for stable RGB display
+CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y
+CONFIG_ESP_WIFI_DYNAMIC_TX_BUFFER=y
+CONFIG_ESP_WIFI_TX_BUFFER_TYPE=1
+CONFIG_ESP_WIFI_DYNAMIC_TX_BUFFER_NUM=32
+# WF04 device finding (2026-10-26): taskLVGL saturates CPU1 inside full-screen
+# chart redraws (TWDT IDLE1 fires every 5 s, UI frozen). ESP-IDF 6.0 moved
+# FreeRTOS and ringbuf functions from IRAM to flash by default; restore the
+# 5.5 placement for this perf-critical UI task per the 6.0 migration guide.
+# Reversible; revisit with measurements if the saturation persists.
+# CONFIG_FREERTOS_IN_IRAM is not set
+# CONFIG_RINGBUF_IN_IRAM is not set
+# Bound the display refresh demand while the redraw cost is under
+# investigation: 15 fps is plenty for a logger UI (was every 33 ms).
+# Shared with the LVGL input-device poll period; touch stays responsive.
+CONFIG_LV_DEF_REFR_PERIOD=66
+# WF04-UI01 device finding (2026-10-26): the 500-point chart OOMs the 64 KB
+# built-in LVGL heap inside lv_draw_line (crowded-mode line buffers); the
+# default assert handler spins forever holding the LVGL mutex (IDLE1 starved,
+# UI frozen, no crash). Route LVGL allocation through the C library heap
+# instead of the static 64 KB pool: small objects stay in internal RAM while
+# the ~20 KB line buffers spill into the 8 MB PSRAM automatically
+# (SPIRAM_USE_MALLOC, 16 KB internal threshold). No static DRAM growth (a
+# 128 KB static pool does NOT link: dram0_0_seg overflows) and no vendored
+# changes. Revisit only with measured allocator evidence.
+# CONFIG_LV_USE_BUILTIN_MALLOC is not set
+CONFIG_LV_USE_CLIB_MALLOC=y
+# WF05 Precision UI (2026-10-26): enable built-in Montserrat 18 for the Menu
+# Display/Appearance heading and the awake lock title. Only deliberate
+# addition; 14/16/32 stay as before. Footprint measured at build.
+CONFIG_LV_FONT_MONTSERRAT_18=y
+
+# Precision: compact, measured status/rail/nav typography.
+CONFIG_LV_FONT_MONTSERRAT_12=y
+CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=1024
+CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL=65536
+CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY=y
+CONFIG_NVS_ALLOCATE_CACHE_IN_SPIRAM=y
+CONFIG_MDNS_TASK_CREATE_FROM_SPIRAM=y
+# CONFIG_MDNS_TASK_CREATE_FROM_INTERNAL is not set
+CONFIG_MDNS_MEMORY_ALLOC_SPIRAM=y
+# CONFIG_MDNS_MEMORY_ALLOC_INTERNAL is not set
+CONFIG_FREERTOS_TASK_CREATE_ALLOW_EXT_MEM=y
+# CONFIG_FREERTOS_PLACE_ISR_FUNCTIONS_INTO_FLASH is not set
+# CONFIG_RINGBUF_PLACE_ISR_FUNCTIONS_INTO_FLASH is not set
+
+# WF18 SD support (2026-10-29): session stems are 15 chars
+# ("YYYYMMDD-HHMMSS" + "-.csv" = 20), so FAT long filenames are required —
+# LFN_NONE cannot create or open them. HEAP keeps the LFN work buffers out
+# of internal RAM (PSRAM-backed, like the FAT per-file cache above).
+# CONFIG_FATFS_LFN_NONE is not set
+CONFIG_FATFS_LFN_HEAP=y
+# WF18-exFAT (2026-10-29): enabling exFAT compiles volume-label references
+# in value context (ff.c dir_read); the stock-unset default only worked
+# while exFAT was compiled out (FF_FS_EXFAT=0). No behavior change to our
+# paths — we never call the label APIs.
+CONFIG_FATFS_USE_LABEL=y
+
+# Resource placement profile (WF07 review)
+# The current values supersede the historical 16-KB malloc preference and
+# general FreeRTOS/ring-buffer IRAM experiment documented above.
+# Keep CLIB/66-ms rendering, ISR placement, task and packet buffers unchanged.
+
+# WF22 device measurement (2026-10-30): the ESP timer task (default 3584 B)
+# runs the Start publish path (recorder poll -> nav publish -> EEZ
+# build/install under the LVGL lock) with only 80 B high-water remaining at
+# the install-done stage, including diagnostic overhead. +1 KiB restores
+# >1 KB measured margin at the same stages (verified post-flash); costs
+# 1 KiB DRAM, no code/ownership/locking change. LVGL keeps its own 16 KiB
+# stack; this setting does not touch it.
+CONFIG_ESP_TIMER_TASK_STACK_SIZE=4608

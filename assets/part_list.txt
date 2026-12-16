@@ -1,0 +1,39 @@
+ESP32 board + display: UEDX80480043E-WB-B V1.1
+
+https://github.com/VIEWESMART/UEDX80480043ESP32-4.3inch-Touch-Display
+
+Link: https://www.aliexpress.com/item/1005007713873296.html
+
+Battery gauge: MAX17048
+
+Link: https://www.aliexpress.com/item/1005009525015821.html
+
+Temp and humidity sensor: SHT45
+
+Link: https://www.aliexpress.com/item/1005009383164367.html
+
+5V 1A Uninterruptible Power Supply (UPS) & Boost Charging Module
+
+Link: https://www.aliexpress.com/item/1005008749700726.html
+
+Battery: 3 x LG HG2 18650 3000mAh 20A
+
+Link: https://www.aliexpress.com/item/1005004967378312.html
+
+Switch 23D32
+
+Link: https://www.aliexpress.com/item/1005004980723162.html
+
+USB C port
+
+Link: https://www.aliexpress.com/item/1005008506545687.html
+
+Wires: Dupont Jumper wire Female to Male, 40Pin, 20CM
+
+Link: https://www.aliexpress.com/item/33015288855.html
+
+Additional 3D-printed battery pack component (external print, required)
+
+Link: https://makerworld.com/models/2162190
+
+Note: this component is required for the battery pack assembly and must be printed separately from the externally hosted MakerWorld model page. It is not included among the STL files in this repository (see assets/house/).

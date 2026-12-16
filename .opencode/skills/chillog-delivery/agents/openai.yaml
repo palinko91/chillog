@@ -1,0 +1,4 @@
+interface:
+  display_name: "Chillog Delivery"
+  short_description: "Deliver bounded changes with measured evidence"
+  default_prompt: "Use $chillog-delivery to handle this Chillog task."

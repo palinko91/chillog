@@ -1,0 +1,4 @@
+interface:
+  display_name: "Battery and Fuel Gauge"
+  short_description: "Review protected power paths and gauge integration"
+  default_prompt: "Use $battery-charger-fuel-gauge-integration to handle this Chillog task."

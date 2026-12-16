@@ -1,0 +1,381 @@
+{
+  "schema_version": 1,
+  "review_date": "2026-10-25",
+  "repositories": {
+    "adamlipecz/esp32-firmware-engineer-skill": {
+      "commit": "2d5737faed742c09dfe89197871b635e7608376b",
+      "url": "https://github.com/adamlipecz/esp32-firmware-engineer-skill",
+      "files": [
+        {
+          "path": "README.md",
+          "git_blob_sha": "4ff6edfd6ccd8c6f9f0a114d76dede868253ae95"
+        },
+        {
+          "path": "esp32-firmware-engineer/SKILL.md",
+          "git_blob_sha": "13b82e4b4165d27b13548557a9a6fc2e7fe97e4f"
+        },
+        {
+          "path": "esp32-firmware-engineer/agents/claude.yaml",
+          "git_blob_sha": "b93036cf3bd723f9aacbe7f8a072b2377bddcbda"
+        },
+        {
+          "path": "esp32-firmware-engineer/agents/openai.yaml",
+          "git_blob_sha": "071d8faee27f05499cba89b2b95f7d0e83ed4dc0"
+        },
+        {
+          "path": "esp32-firmware-engineer/assets/templates/compatibility/esp-framework-compat.lock.example",
+          "git_blob_sha": "4517acf41b4e07056d8c99d135ca4c05f94c0a79"
+        },
+        {
+          "path": "esp32-firmware-engineer/assets/templates/display-flush/display_flush_template.c",
+          "git_blob_sha": "18132b080efa4e384638c85c322ad4e6366ba4da"
+        },
+        {
+          "path": "esp32-firmware-engineer/assets/templates/esp-console/CMakeLists.txt",
+          "git_blob_sha": "75a5d389e0e094ec57613885739233ac68b590d0"
+        },
+        {
+          "path": "esp32-firmware-engineer/assets/templates/esp-console/app_console_commands.c",
+          "git_blob_sha": "34735edd273bbd9d949344670b5200769daeba84"
+        },
+        {
+          "path": "esp32-firmware-engineer/assets/templates/esp-console/include/app_console_commands.h",
+          "git_blob_sha": "a23e93a51f938fcaf92ef9e6eb7dc4a74cdc7de4"
+        },
+        {
+          "path": "esp32-firmware-engineer/assets/templates/esp-idf-component/CMakeLists.txt",
+          "git_blob_sha": "d04e84772fb0223d15b401293de945e99c78ef23"
+        },
+        {
+          "path": "esp32-firmware-engineer/assets/templates/esp-idf-component/esp32_component_template.c",
+          "git_blob_sha": "246a5a6833c11fc5c6d78d8756b31c19e38d6818"
+        },
+        {
+          "path": "esp32-firmware-engineer/assets/templates/esp-idf-component/include/esp32_component_template.h",
+          "git_blob_sha": "abc021cc5effc96be4aed4aefac45a78b05c81d6"
+        },
+        {
+          "path": "esp32-firmware-engineer/assets/templates/partitions/ota_16mb_example.csv",
+          "git_blob_sha": "e7e47e02b34ce116bd31d0d826ea31dd5a6880fc"
+        },
+        {
+          "path": "esp32-firmware-engineer/assets/templates/shell/zshrc-esp-idf-snippet.zsh",
+          "git_blob_sha": "e4b89f022062673b8670fc8b9e27e0fc6e9b5130"
+        },
+        {
+          "path": "esp32-firmware-engineer/references/communication-protocols.md",
+          "git_blob_sha": "487617bd6a3ee8ddb4742277925e15a7c5abf44d"
+        },
+        {
+          "path": "esp32-firmware-engineer/references/dependency-compatibility.md",
+          "git_blob_sha": "c0bf494675d76c4d2e7e2fc8c4568c97d89eae5d"
+        },
+        {
+          "path": "esp32-firmware-engineer/references/device-terminal-console.md",
+          "git_blob_sha": "89ab4636d1ea450d1cc21a55d0b2ae95211302cd"
+        },
+        {
+          "path": "esp32-firmware-engineer/references/display-graphics.md",
+          "git_blob_sha": "18b4af99ae43da96c0a19cf7f25cff85154689e8"
+        },
+        {
+          "path": "esp32-firmware-engineer/references/esp-idf-checklists.md",
+          "git_blob_sha": "0e8cd96601f21730d8956e9dd1fd094aced99fbf"
+        },
+        {
+          "path": "esp32-firmware-engineer/references/logging-and-observability.md",
+          "git_blob_sha": "3acf05fa47f074517b8e96eb488e30c0750f0afd"
+        },
+        {
+          "path": "esp32-firmware-engineer/references/lvgl-display.md",
+          "git_blob_sha": "882cdf8764c83c07efee1d158fd4bf21eaea5191"
+        },
+        {
+          "path": "esp32-firmware-engineer/references/memory-optimization.md",
+          "git_blob_sha": "552510516e3a1ef466035086347d2f46344b7cb0"
+        },
+        {
+          "path": "esp32-firmware-engineer/references/microcontroller-programming.md",
+          "git_blob_sha": "480362bf34617afd79505edcc2f76222c8b12d31"
+        },
+        {
+          "path": "esp32-firmware-engineer/references/ota-workflow.md",
+          "git_blob_sha": "7e393532b50cce80c2d1ad651be8434c8054478c"
+        },
+        {
+          "path": "esp32-firmware-engineer/references/panic-log-triage.md",
+          "git_blob_sha": "b474ccff319c3c6e2f91d74aa564ae0b4c1790a3"
+        },
+        {
+          "path": "esp32-firmware-engineer/references/partitions-and-sdkconfig.md",
+          "git_blob_sha": "1da050c08eea5ccff5ddec6d54a7cb6eba914695"
+        },
+        {
+          "path": "esp32-firmware-engineer/references/power-optimization.md",
+          "git_blob_sha": "299df50a845f22555a71c9237ed73f0148ff01fd"
+        },
+        {
+          "path": "esp32-firmware-engineer/references/rtos-patterns.md",
+          "git_blob_sha": "6fe32dc2fdea9c268c2faf4dbf9d53c21eff9853"
+        },
+        {
+          "path": "esp32-firmware-engineer/references/security-hardening.md",
+          "git_blob_sha": "c759330da1be9f7568748b2830546e9230f4276d"
+        },
+        {
+          "path": "esp32-firmware-engineer/references/toolchain-and-shell-setup.md",
+          "git_blob_sha": "94058b5c70171d301c6a51333eb8293559ddc421"
+        },
+        {
+          "path": "esp32-firmware-engineer/references/values.md",
+          "git_blob_sha": "9f81762e9216eb47a6091ad04790d726473e3835"
+        },
+        {
+          "path": "esp32-firmware-engineer/scripts/build.sh",
+          "git_blob_sha": "ff7fafb42e8a14f36b9ee9604cabec4829316cb2"
+        },
+        {
+          "path": "esp32-firmware-engineer/scripts/check_plugin_compatibility.py",
+          "git_blob_sha": "8ab927208f7416cadfcd21e83cd2de6c55753499"
+        },
+        {
+          "path": "esp32-firmware-engineer/scripts/common.sh",
+          "git_blob_sha": "0ac8e3e04f27af7dad3487d0797abc9c9c603a93"
+        },
+        {
+          "path": "esp32-firmware-engineer/scripts/flash.sh",
+          "git_blob_sha": "3bbf5e805237024076083be738c43f4328fbc0ea"
+        },
+        {
+          "path": "esp32-firmware-engineer/scripts/flash_monitor.sh",
+          "git_blob_sha": "42ba4a595387f23449e119ba863427ed32e9f7fd"
+        },
+        {
+          "path": "esp32-firmware-engineer/scripts/menuconfig.sh",
+          "git_blob_sha": "56c920066085a9b0b5f41bd20ba125925144197c"
+        },
+        {
+          "path": "esp32-firmware-engineer/scripts/monitor.sh",
+          "git_blob_sha": "de15c4215e906286b6a74c0ad5bbb1a8e0744582"
+        },
+        {
+          "path": "esp32-firmware-engineer/validate.sh",
+          "git_blob_sha": "4ca328573e4b551a9a6facb79dc99fa8903351ee"
+        }
+      ],
+      "mode": "review-only; original project-specific replacement; no upstream code/text redistributed"
+    },
+    "easyzoom/aix-skills": {
+      "commit": "bb4c9bf475be49885425e7d48dc4db03b6e93d8b",
+      "url": "https://github.com/easyzoom/aix-skills",
+      "files": [
+        {
+          "path": "README.md",
+          "git_blob_sha": "bd85c6b42421072a44f04854e32f225c255480f1"
+        },
+        {
+          "path": "LICENSE",
+          "git_blob_sha": "9de1ac0e2747716d1ed9108aa47c816cbd406449"
+        },
+        {
+          "path": "skills/battery-charger-fuel-gauge-integration/SKILL.md",
+          "git_blob_sha": "178618934d007deeea6f94270618a524723e3e43"
+        },
+        {
+          "path": "skills/embedded-debug-entry/SKILL.md",
+          "git_blob_sha": "8c2332c3557e2fc7ea31bdbcf9058dcb97b90eea"
+        },
+        {
+          "path": "skills/embedded-peripheral-bringup/SKILL.md",
+          "git_blob_sha": "0ba2d46d9aada495899495b663cd2dadbd013b97"
+        },
+        {
+          "path": "skills/embedded-serial-log-debug/SKILL.md",
+          "git_blob_sha": "ef6734db85823a5356427f8f4febcd649fd85d1a"
+        },
+        {
+          "path": "skills/esp-idf-integration/SKILL.md",
+          "git_blob_sha": "a86638af7c2a59c85293a8a80c400620c16818e3"
+        },
+        {
+          "path": "skills/freertos-kernel-debug/SKILL.md",
+          "git_blob_sha": "db53301a7cf51576e7678ecaf55e1d8972d47162"
+        },
+        {
+          "path": "skills/hardware-interface-debug/SKILL.md",
+          "git_blob_sha": "9710785c850eb1085be4c39b9d3e7f7db390090f"
+        },
+        {
+          "path": "skills/low-power-debug/SKILL.md",
+          "git_blob_sha": "004264b09b040c17e20212b24254881af6eee9fa"
+        },
+        {
+          "path": "skills/lvgl-integration/SKILL.md",
+          "git_blob_sha": "1049da7bbbc6d02877c12279354e61c189c3a40e"
+        },
+        {
+          "path": "skills/mcu-flashing-debug/SKILL.md",
+          "git_blob_sha": "0a5e3aa7713e66f8d12d965de15b3c4f97b858ad"
+        },
+        {
+          "path": "skills/power-management-integration/SKILL.md",
+          "git_blob_sha": "f3e5361365d2341e077e5ed59aa16c3c8f17c8e8"
+        },
+        {
+          "path": "skills/sensor-driver-integration/SKILL.md",
+          "git_blob_sha": "b8a5bba49e6f87eedf344f5425d3083ecd6029b5"
+        },
+        {
+          "path": "skills/unity-ceedling-integration/SKILL.md",
+          "git_blob_sha": "6c57cefa1fc0c6923a70df8084a540260dc76244"
+        }
+      ],
+      "mode": "selected guidance adapted; MIT notice retained"
+    },
+    "marcusjhang/lvgl-ui": {
+      "commit": "95a28e87e84d6a54d916be5f11fa8b9b15a2e5b7",
+      "url": "https://github.com/marcusjhang/lvgl-ui",
+      "files": [
+        {
+          "path": "LICENSE",
+          "git_blob_sha": "c459f76433a9919a8d9d74f93d487d3b603ef735"
+        },
+        {
+          "path": "README.md",
+          "git_blob_sha": "176b6e6c4e07f2ddb9862c40622b774cbb4b4abb"
+        },
+        {
+          "path": "SKILL.md",
+          "git_blob_sha": "5a37c91638b36855b90a68bc3c1aa33c87529fcb"
+        },
+        {
+          "path": "assets/templates/action_button.c",
+          "git_blob_sha": "91588075d458003a2560d77f83a76eff01ad4b39"
+        },
+        {
+          "path": "assets/templates/ui_theme.h",
+          "git_blob_sha": "59536839e699fe8fd0caa6f3cf32a4249fad1447"
+        },
+        {
+          "path": "examples/tamagotchi.md",
+          "git_blob_sha": "b5a9a54fdc15e415c271c156d4aa72a69d19e5da"
+        },
+        {
+          "path": "references/buttons.md",
+          "git_blob_sha": "8bc2c67d26695bc1d14d2648b76bc42e52bd68ea"
+        },
+        {
+          "path": "references/icons.md",
+          "git_blob_sha": "92e40cd57051d49157ca449ef9274554fb2b72df"
+        },
+        {
+          "path": "references/motifs.md",
+          "git_blob_sha": "1b0ba28794a877f54f6a51aa467123b40544b481"
+        },
+        {
+          "path": "references/screens.md",
+          "git_blob_sha": "d70ac5c96c7c97ac3fcad9bd2388edd6d90e489b"
+        },
+        {
+          "path": "references/taste.md",
+          "git_blob_sha": "bba88885c18b4ed1af5c0bd7bc38d3b80afd032e"
+        },
+        {
+          "path": "references/tokens.md",
+          "git_blob_sha": "dceeebc5caac0e7a657c110523ebd1946cb652e1"
+        }
+      ],
+      "mode": "selected guidance adapted; MIT notice retained"
+    },
+    "palinko91/Datory": {
+      "commit": "82ff0ed2476c814a07d82ad0352f797efc8daa3d",
+      "url": "https://github.com/palinko91/Datory",
+      "files": [
+        {
+          "path": "AGENTS.md",
+          "git_blob_sha": "6d32454fa3580d878882e581a6422d8aef239ee7"
+        },
+        {
+          "path": "IMPLEMENTATION_OVERRIDES.md",
+          "git_blob_sha": "5c1a265eceb299de4386aa6aaf16fd9d0d5dfe1b"
+        },
+        {
+          "path": ".opencode/agents/datory.md",
+          "git_blob_sha": "cc1acc1beed1231872d128f7ca9f63070aa0be94"
+        },
+        {
+          "path": ".agents/skills/investigate-first/SKILL.md",
+          "git_blob_sha": "83b2a9b35bea16e4d03439e44af367282e85c57c"
+        },
+        {
+          "path": ".agents/skills/lean-build/SKILL.md",
+          "git_blob_sha": "2f7ff32e28ef1f7a426af75e270f10d1dc6b13dd"
+        },
+        {
+          "path": ".agents/skills/safe-refactor/SKILL.md",
+          "git_blob_sha": "0d492db7d302e87f5bf01738fee6a7543984a787"
+        },
+        {
+          "path": ".agents/skills/surgical-patch/SKILL.md",
+          "git_blob_sha": "1c06cb1436efd87f5641270cef3c2a27a71442ed"
+        },
+        {
+          "path": ".agents/skills/verify-and-stop/SKILL.md",
+          "git_blob_sha": "58a9cd7bbf500bc2905260f908dbcd03f107fa93"
+        }
+      ],
+      "mode": "workflow concepts only; no product/runtime files redistributed"
+    },
+    "palinko91/borderlink": {
+      "commit": "b54b67f0c1acff71539e7f7dd6aa05b9c560d07d",
+      "url": "https://github.com/palinko91/borderlink",
+      "files": [
+        {
+          "path": "AGENTS.md",
+          "git_blob_sha": "284309009f101f003ba03bfb5f9c703293d3c224"
+        },
+        {
+          "path": "OPENCODE_START.md",
+          "git_blob_sha": "492a5fa42237ffa6c3a1e8ad78931a420c66bf4e"
+        },
+        {
+          "path": "docs/agent-workflow.md",
+          "git_blob_sha": "f93dc05db72f29661be4a61284a83db54e8a3408"
+        },
+        {
+          "path": ".opencode/agents/borderlink-coordinator.md",
+          "git_blob_sha": "64fb983c8699a793fdcbc05ae00f1d344ee90e1c"
+        },
+        {
+          "path": ".opencode/agents/borderlink-review.md",
+          "git_blob_sha": "cd3da6f2e7dfde0802b2af614ee76a053f317949"
+        }
+      ],
+      "mode": "workflow concepts only; no product/runtime files redistributed"
+    },
+    "anomalyco/opencode": {
+      "commit": "6ac6549a0aed2c69cc31eff17abdc1d690a585a6",
+      "url": "https://github.com/anomalyco/opencode",
+      "files": [
+        {
+          "path": "packages/schema/script/config-v1.json",
+          "git_blob_sha": "0c597a6e91a4944aea5ffdc82ed7532f26a93e98"
+        },
+        {
+          "path": "packages/core/src/v1/config/migrate.ts",
+          "git_blob_sha": "2e59eb62667cb404dbf940df3d603fc57e544771"
+        },
+        {
+          "path": "packages/core/src/config/normalize.ts",
+          "git_blob_sha": "e2b4ad4e00b5ae161946e0c9d82845e98d9e8859"
+        }
+      ],
+      "mode": "schema/migration reference inspection only; no OpenCode code redistributed or executed"
+    }
+  },
+  "notes": [
+    "Source records identify the review corpus; they are not a claim that every statement or every dependency in each repository is secure.",
+    "No upstream executable code is shipped or run.",
+    "OpenCode config uses documented legacy v1 format; verify effective local loading."
+  ]
+}

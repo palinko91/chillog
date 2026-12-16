@@ -1,0 +1,4 @@
+interface:
+  display_name: "LVGL UI Design"
+  short_description: "Design clear LVGL screens for Chillog TFT"
+  default_prompt: "Use $lvgl-ui to handle this Chillog task."
